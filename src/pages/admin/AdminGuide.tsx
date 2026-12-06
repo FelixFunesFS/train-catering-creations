@@ -18,8 +18,8 @@ const SECTIONS: { id: string; title: string; items: { h: string; body: string[] 
     title: "2. Daily Workflow",
     items: [
       { h: "Upcoming & Balances Due", body: ["Events are listed by event date, soonest first.", "Fully paid past events are tucked under \"Show past events\"."] },
-      { h: "Past-Due Balances (red card)", body: ["Only approved events that still owe money after a due date or the event date.", "Use Pay to record money received, or Remind to send a reminder you can preview first."] },
-      { h: "New Submissions", body: ["New website requests appear here. Quotes are valid for 7 days.", "Unapproved quotes are never \"overdue\". If a quote goes nowhere, use Cancel Event (the customer is not emailed)."] },
+      { h: "Past due", body: ["Tap the Past due number in the row at the top of Events. It only counts approved events that still owe money after a due date or the event date.", "Use Record Payment for money received, or Remind to send a reminder you can preview first."] },
+      { h: "New submissions", body: ["Tap the New submissions number in the row at the top of Events to see new website requests. Quotes are valid for 7 days.", "Unapproved quotes are never \"overdue\". If a quote goes nowhere, use Cancel Event (the customer is not emailed)."] },
       { h: "Calendars", body: ["Switch between List, Week and Month. Red marks show days with overdue balances."] },
     ],
   },

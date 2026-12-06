@@ -1,6 +1,6 @@
-import { usePaymentSnapshots } from '@/hooks/usePaymentSnapshots';
+import { usePaymentSnapshots, type PaymentSnapshot } from '@/hooks/usePaymentSnapshots';
 import { PaymentSnapshotCompact, getOverdueInfo } from './PaymentSnapshotView';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { usePagination } from '@/hooks/usePagination';
 import { PaginationControls } from '@/components/admin/PaginationControls';
 import { format } from 'date-fns';
@@ -31,7 +31,9 @@ import { MobileFilterSheet } from './MobileFilterSheet';
 import { Plus } from 'lucide-react';
 import { AdminApproveButton } from './AdminApproveButton';
 import { LogContactDialog } from './LogContactDialog';
-import { StickyNote } from 'lucide-react';
+import { StickyNote, Inbox } from 'lucide-react';
+import { AttentionBar, AttentionPanel, type AttentionKey } from './AttentionBar';
+import { SubmissionsPanel } from './SubmissionsPanel';
 import { getProposalStatus, isPreApproval } from '@/utils/proposalStatus';
 import { formatDateTimeShortET } from '@/utils/formatters';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
@@ -155,6 +157,17 @@ interface EventWithInvoice extends QuoteRequest {
   invoice: InvoiceForEvent | null;
 }
 
+const OWING_INVOICE_STATUSES = ['approved', 'payment_pending', 'partially_paid', 'overdue'];
+
+/** An approved, not-cancelled event whose invoice still has a balance. */
+function owesMoney(e: EventWithInvoice, snapshots: Map<string, PaymentSnapshot>): boolean {
+  if (!e.invoice || e.workflow_status === 'cancelled') return false;
+  if (!OWING_INVOICE_STATUSES.includes(e.invoice.workflow_status)) return false;
+  const snap = snapshots.get(e.invoice.id);
+  const balance = snap ? snap.balanceCents : ((e.invoice as any).balance_remaining ?? e.invoice.total_amount ?? 0);
+  return balance > 0;
+}
+
 type ViewMode = 'list' | 'week' | 'month';
 
 interface EventListProps {
@@ -193,6 +206,15 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
   const { data: quotes, isLoading: quotesLoading, error: quotesError } = useQuotes({ search: search || undefined });
   const { data: invoices, isLoading: invoicesLoading } = useRawInvoices();
   const snapshots = usePaymentSnapshots();
+  // Every quote, unsearched: drives the status row so its counts hold still while the list is searched or filtered.
+  const { data: allQuotes } = useQuotes();
+  const invoiceByQuote = useMemo(() => {
+    const map = new Map<string, InvoiceForEvent>();
+    (invoices || []).forEach(inv => {
+      if (inv.quote_request_id && !map.has(inv.quote_request_id)) map.set(inv.quote_request_id, inv as InvoiceForEvent);
+    });
+    return map;
+  }, [invoices]);
 
   // Join quotes with their invoices and apply filters/sorting
   const eventsWithInvoices = useMemo((): EventWithInvoice[] => {
@@ -200,10 +222,10 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
     
     let result = quotes.map(quote => ({
       ...quote,
-      invoice: invoices?.find(inv => inv.quote_request_id === quote.id) || null,
+      invoice: invoiceByQuote.get(quote.id) || null,
     }));
 
-    // Exclude specified statuses (for use when SubmissionsCard handles pending/under_review)
+    // Exclude specified statuses (new submissions are listed from the status row instead)
     if (excludeStatuses.length > 0) {
       result = result.filter(e => !excludeStatuses.includes(e.workflow_status));
     }
@@ -263,7 +285,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
     });
 
     return result;
-  }, [quotes, invoices, excludeStatuses, statusFilter, serviceTypeFilter, sortBy, sortOrder]);
+  }, [quotes, invoiceByQuote, excludeStatuses, statusFilter, serviceTypeFilter, sortBy, sortOrder]);
 
   const isLoading = quotesLoading || invoicesLoading;
 
@@ -276,50 +298,72 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
     try { localStorage.setItem('admin.events.showPast', String(!v)); } catch {}
     return !v;
   });
-  const [overdueOpen, setOverdueOpen] = useState(false);
-  const { listEvents, hiddenPastCount, overdueEvents } = useMemo(() => {
+  // What needs attention, shown as one status row above the list.
+  const attention = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const owesMoney = (e: EventWithInvoice) => {
-      if (!e.invoice || e.workflow_status === 'cancelled') return false;
-      if (!['approved', 'payment_pending', 'partially_paid', 'overdue'].includes(e.invoice.workflow_status)) return false;
-      const snap = snapshots.get(e.invoice.id);
-      const balance = snap ? snap.balanceCents : ((e.invoice as any).balance_remaining ?? e.invoice.total_amount ?? 0);
-      return balance > 0;
-    };
-    if (showPast || search || statusFilter !== 'all') return { listEvents: eventsWithInvoices, hiddenPastCount: 0, overdueEvents: [] as EventWithInvoice[] };
-    let hidden = 0;
+    const isPast = (d: string) => parseDateFromLocalString(d).getTime() < today.getTime();
+    const byEventDate = (a: EventWithInvoice, b: EventWithInvoice) =>
+      parseDateFromLocalString(a.event_date).getTime() - parseDateFromLocalString(b.event_date).getTime();
+    const submissions: QuoteRequest[] = [];
     const overdue: EventWithInvoice[] = [];
-    const kept = eventsWithInvoices.filter(e => {
-      const isPast = parseDateFromLocalString(e.event_date).getTime() < today.getTime();
-      if (!isPast) return true;
-      if (owesMoney(e)) {
-        // Agreed future due date = grace period: keep it in the main list, not the past-due card.
-        const due = snapshots.get(e.invoice!.id)?.nextMilestone?.dueDate;
-        if (due && parseDateFromLocalString(due).getTime() >= today.getTime()) return true;
-        overdue.push(e); return false;
+    const awaiting: EventWithInvoice[] = [];
+    (allQuotes || []).forEach(q => {
+      if (q.workflow_status === 'pending' || q.workflow_status === 'under_review') { submissions.push(q); return; }
+      const e: EventWithInvoice = { ...q, invoice: invoiceByQuote.get(q.id) || null };
+      const snap = e.invoice ? snapshots.get(e.invoice.id) : undefined;
+      const due = snap?.nextMilestone?.dueDate;
+      if (isPast(e.event_date)) {
+        // Past event that still owes money. An agreed future due date is a grace period: it stays in the list below.
+        if (owesMoney(e, snapshots) && !(due && !isPast(due))) overdue.push(e);
+      } else if (
+        // Approved, upcoming, nothing paid, and the first payment date has passed.
+        e.invoice && e.workflow_status !== 'cancelled'
+        && ['approved', 'payment_pending', 'overdue'].includes(e.invoice.workflow_status)
+        && snap && !(snap.paidCents > 0) && snap.balanceCents > 0 && !!due && isPast(due)
+      ) {
+        awaiting.push(e);
       }
+    });
+    submissions.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+    overdue.sort(byEventDate);
+    awaiting.sort(byEventDate);
+    const overdueCents = overdue.reduce((t, e) => t + (snapshots.get(e.invoice!.id)?.balanceCents ?? 0), 0);
+    return { submissions, overdue, awaiting, overdueCents };
+  }, [allQuotes, invoiceByQuote, snapshots]);
+  const counts: Record<AttentionKey, number> = {
+    submissions: attention.submissions.length,
+    awaiting: attention.awaiting.length,
+    overdue: attention.overdue.length,
+  };
+
+  const [panel, setPanel] = useState<AttentionKey | null>(null);
+  const togglePanel = useCallback((key: AttentionKey) => setPanel(p => (p === key ? null : key)), []);
+  const openPanel = panel && counts[panel] > 0 ? panel : null;
+  // Open the list when a new submission arrives while this screen is open.
+  const prevSubmissions = useRef<number | null>(null);
+  useEffect(() => {
+    if (!allQuotes) return;
+    if (prevSubmissions.current !== null && counts.submissions > prevSubmissions.current) setPanel('submissions');
+    prevSubmissions.current = counts.submissions;
+  }, [allQuotes, counts.submissions]);
+
+  // Main list: hide past events unless they still owe money. Past-due ones are listed from the status row.
+  const { listEvents, hiddenPastCount } = useMemo(() => {
+    if (showPast || search || statusFilter !== 'all') return { listEvents: eventsWithInvoices, hiddenPastCount: 0 };
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const overdueIds = new Set(attention.overdue.map(e => e.id));
+    let hidden = 0;
+    const kept = eventsWithInvoices.filter(e => {
+      if (parseDateFromLocalString(e.event_date).getTime() >= today.getTime()) return true;
+      if (overdueIds.has(e.id)) return false;
+      if (owesMoney(e, snapshots)) return true; // grace period: an agreed future due date
       hidden++;
       return false;
     });
-    return { listEvents: kept, hiddenPastCount: hidden, overdueEvents: overdue };
-  }, [eventsWithInvoices, snapshots, showPast, search, statusFilter]);
+    return { listEvents: kept, hiddenPastCount: hidden };
+  }, [eventsWithInvoices, attention.overdue, snapshots, showPast, search, statusFilter]);
 
-  // Approved, upcoming, nothing paid, and the first payment date has passed.
-  const [awaitingOpen, setAwaitingOpen] = useState(false);
   const [logEvent, setLogEvent] = useState<EventWithInvoice | null>(null);
-  const awaitingDeposit = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    return eventsWithInvoices.filter(e => {
-      const inv = e.invoice;
-      if (!inv || e.workflow_status === 'cancelled') return false;
-      if (!['approved', 'payment_pending', 'overdue'].includes(inv.workflow_status)) return false;
-      if (parseDateFromLocalString(e.event_date).getTime() < today.getTime()) return false;
-      const snap = snapshots.get(inv.id);
-      if (!snap || snap.paidCents > 0 || snap.balanceCents <= 0) return false;
-      const due = snap.nextMilestone?.dueDate;
-      return !!due && parseDateFromLocalString(due).getTime() < today.getTime();
-    });
-  }, [eventsWithInvoices, snapshots]);
   const daysBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / 86400000);
 
   // Pagination for list view (15 per page)
@@ -359,6 +403,101 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
   return (
     <TooltipProvider>
       <div className="space-y-4">
+        <AttentionBar
+          active={openPanel}
+          onToggle={togglePanel}
+          items={[
+            { key: 'submissions', label: 'New submissions', count: counts.submissions, icon: Inbox, tone: 'neutral',
+              detail: attention.submissions[0] ? `Latest: ${attention.submissions[0].contact_name}` : 'All caught up' },
+            { key: 'awaiting', label: 'Awaiting deposit', count: counts.awaiting, icon: CreditCard, tone: 'warning',
+              detail: counts.awaiting ? 'First payment date has passed' : 'None waiting' },
+            { key: 'overdue', label: 'Past due', count: counts.overdue, icon: DollarSign, tone: 'danger',
+              detail: !counts.overdue ? 'Nothing owed' : attention.overdueCents ? `${formatCurrency(attention.overdueCents)} still owed` : 'Balance still owed' },
+          ]}
+        />
+        {openPanel === 'submissions' && (
+          <AttentionPanel title="New submissions" description="Quote requests waiting for review. Open one to build the estimate." onClose={() => setPanel(null)}>
+            <SubmissionsPanel submissions={attention.submissions} />
+          </AttentionPanel>
+        )}
+        {openPanel === 'awaiting' && (
+          <AttentionPanel title="Awaiting deposit" description="Approved, upcoming, nothing paid yet, and the first payment date has passed. Pay, remind, change the date, or cancel." onClose={() => setPanel(null)}>
+            <div className="grid gap-3 md:grid-cols-2">
+              {attention.awaiting.map(event => {
+                const invoice = event.invoice!;
+                const snap = snapshots.get(invoice.id)!;
+                const today = new Date(); today.setHours(0, 0, 0, 0);
+                const lateDays = daysBetween(parseDateFromLocalString(snap.nextMilestone!.dueDate!), today);
+                const untilEvent = daysBetween(today, parseDateFromLocalString(event.event_date));
+                const lastContact = invoice.last_customer_interaction;
+                return (
+                  <div key={event.id} className="flex flex-col p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
+                    <div className="flex flex-wrap justify-between gap-2 mb-2">
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{event.contact_name}</p>
+                        <p className="text-sm text-muted-foreground truncate">{event.event_name}</p>
+                        <p className="text-sm mt-1"><span className="text-muted-foreground">Event Date:</span> <span className="font-medium">{format(parseDateFromLocalString(event.event_date), 'EEE, MMM d, yyyy')}</span></p>
+                      </div>
+                      <span className="font-semibold">{formatCurrency(snap.balanceCents)}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 mb-3 text-xs">
+                      <Badge variant="outline" className="border-destructive/30 text-destructive">Payment late {lateDays} day{lateDays === 1 ? '' : 's'}</Badge>
+                      <Badge variant="outline">{untilEvent === 0 ? 'Event today' : `Event in ${untilEvent} day${untilEvent === 1 ? '' : 's'}`}</Badge>
+                      <Badge variant="outline">{lastContact ? `Last contact ${format(new Date(lastContact), 'MMM d')}` : 'No contact logged'}</Badge>
+                    </div>
+                    <div className="mt-auto flex flex-wrap gap-2">
+                      <Button size="sm" className="h-10 text-xs gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90"
+                        onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
+                        <CreditCard className="h-4 w-4" /> Take Payment
+                      </Button>
+                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => handleOpenReminderDialog(e, event)}>
+                        <DollarSign className="h-4 w-4" /> Remind
+                      </Button>
+                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
+                        <StickyNote className="h-4 w-4" /> Log / Arrange Date
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => { e.stopPropagation(); navigate(`/admin/event/${event.id}`); }}>
+                        <Eye className="h-4 w-4" /> Manage / Cancel
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </AttentionPanel>
+        )}
+        {openPanel === 'overdue' && (
+          <AttentionPanel title="Past due" description="Past events that still owe money. Record a payment, send a reminder, or log an arrangement." onClose={() => setPanel(null)}>
+            <div className="grid gap-3 md:grid-cols-2">
+              {attention.overdue.map(event => {
+                const invoice = event.invoice!;
+                const snap = snapshots.get(invoice.id);
+                return (
+                  <div key={event.id} className="flex flex-col p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
+                    <div className="mb-2 min-w-0">
+                      <p className="font-medium truncate">{event.contact_name}</p>
+                      <p className="text-sm text-muted-foreground truncate">{event.event_name} · Event Date: <span className="text-foreground font-medium">{format(parseDateFromLocalString(event.event_date), 'MMM d, yyyy')}</span></p>
+                    </div>
+                    {snap && <div className="mb-3 rounded-md bg-muted/40 px-3 py-2"><PaymentSnapshotCompact snapshot={snap} eventDate={event.event_date} overdue={getOverdueInfo(snap, invoice.workflow_status, event.event_date)} /></div>}
+                    <div className="mt-auto flex flex-wrap gap-2">
+                      <Button size="sm" className="h-10 text-xs gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90"
+                        onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
+                        <CreditCard className="h-4 w-4" /> Record Payment
+                      </Button>
+                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => handleOpenReminderDialog(e, event)}>
+                        <DollarSign className="h-4 w-4" /> Remind
+                      </Button>
+                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
+                        <StickyNote className="h-4 w-4" /> Log / Arrange Date
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </AttentionPanel>
+        )}
+
         {/* Controls: 2 rows on mobile, 1 row on desktop */}
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 -mx-1 px-1 py-2 bg-background/95 backdrop-blur sm:static sm:mx-0 sm:px-0 sm:py-0 sm:bg-transparent sm:backdrop-blur-none">
           <div className="flex gap-2 flex-1">
@@ -459,122 +598,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
           </div>
         )}
 
-        {viewMode === 'list' && overdueEvents.length > 0 && (
-          <Card>
-            <button type="button" onClick={() => setOverdueOpen(o => !o)} aria-expanded={overdueOpen}
-              className="w-full flex items-center justify-between gap-3 p-4 sm:px-6 text-left min-h-[56px]">
-              <div className="min-w-0">
-                <p className="text-lg font-semibold flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-destructive shrink-0" />
-                  Past-Due Balances
-                  <Badge variant="outline" className="border-destructive/30 text-destructive">{overdueEvents.length}</Badge>
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Past events with {formatCurrency(overdueEvents.reduce((t, e) => t + (snapshots.get(e.invoice!.id)?.balanceCents ?? 0), 0))} still owed
-                </p>
-              </div>
-              <span className="text-xs font-medium text-muted-foreground shrink-0">{overdueOpen ? 'Hide' : 'Show'}</span>
-            </button>
-            {overdueOpen && (
-              <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0 space-y-3">
-                {overdueEvents.map(event => {
-                  const invoice = event.invoice!;
-                  return (
-                    <div key={event.id} className="p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
-                      <div className="flex flex-wrap justify-between gap-2 mb-2">
-                        <div className="min-w-0">
-                          <p className="font-medium truncate">{event.contact_name}</p>
-                          <p className="text-sm text-muted-foreground truncate">{event.event_name} · Event Date: <span className="text-foreground font-medium">{format(parseDateFromLocalString(event.event_date), 'MMM d, yyyy')}</span></p>
-                        </div>
-                        <Badge variant="outline" className="h-6 text-xs border-destructive/30 bg-destructive/10 text-destructive">Payment Overdue</Badge>
-                      </div>
-                      {snapshots.get(invoice.id) && <div className="mb-3 rounded-md bg-muted/40 px-3 py-2"><PaymentSnapshotCompact snapshot={snapshots.get(invoice.id)} eventDate={event.event_date} overdue={getOverdueInfo(snapshots.get(invoice.id), invoice.workflow_status, event.event_date)} /></div>}
-                      <div className="flex flex-wrap gap-2">
-                        <Button size="sm" className="h-10 text-xs gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90"
-                          onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
-                          <CreditCard className="h-4 w-4" /> Record Payment
-                        </Button>
-                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3"
-                          onClick={(e) => handleOpenReminderDialog(e, event)}>
-                          <DollarSign className="h-4 w-4" /> Remind
-                        </Button>
-                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3"
-                          onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
-                          <StickyNote className="h-4 w-4" /> Log / Arrange Date
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </CardContent>
-            )}
-          </Card>
-        )}
-
-        {viewMode === 'list' && awaitingDeposit.length > 0 && (
-          <Card>
-            <button type="button" onClick={() => setAwaitingOpen(o => !o)} aria-expanded={awaitingOpen}
-              className="w-full flex items-center justify-between gap-3 p-4 sm:px-6 text-left min-h-[56px]">
-              <div className="min-w-0">
-                <p className="text-lg font-semibold flex items-center gap-2">
-                  <CreditCard className="h-5 w-5 text-amber-600 shrink-0" />
-                  Approved – Awaiting Deposit
-                  <Badge variant="outline">{awaitingDeposit.length}</Badge>
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">Approved, upcoming, nothing paid yet, and the first payment date has passed. Pay, remind, change the date, or cancel.</p>
-              </div>
-              <span className="text-xs font-medium text-muted-foreground shrink-0">{awaitingOpen ? 'Hide' : 'Show'}</span>
-            </button>
-            {awaitingOpen && (
-              <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0 space-y-3">
-                {awaitingDeposit.map(event => {
-                  const invoice = event.invoice!;
-                  const snap = snapshots.get(invoice.id)!;
-                  const today = new Date(); today.setHours(0, 0, 0, 0);
-                  const lateDays = daysBetween(parseDateFromLocalString(snap.nextMilestone!.dueDate!), today);
-                  const untilEvent = daysBetween(today, parseDateFromLocalString(event.event_date));
-                  const lastContact = (invoice as any).last_customer_interaction as string | null;
-                  return (
-                    <div key={event.id} className="p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
-                      <div className="flex flex-wrap justify-between gap-2 mb-2">
-                        <div className="min-w-0">
-                          <p className="font-medium truncate">{event.contact_name}</p>
-                          <p className="text-sm text-muted-foreground truncate">{event.event_name}</p>
-                          <p className="text-sm mt-1"><span className="text-muted-foreground">Event Date:</span> <span className="font-medium">{format(parseDateFromLocalString(event.event_date), 'EEE, MMM d, yyyy')}</span></p>
-                        </div>
-                        <span className="font-semibold">{formatCurrency(snap.balanceCents)}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 mb-3 text-xs">
-                        <Badge variant="outline" className="border-destructive/30 bg-destructive/10 text-destructive">Payment late {lateDays} day{lateDays === 1 ? '' : 's'}</Badge>
-                        <Badge variant="outline">{untilEvent === 0 ? 'Event today' : `Event in ${untilEvent} day${untilEvent === 1 ? '' : 's'}`}</Badge>
-                        <Badge variant="outline">{lastContact ? `Last contact ${format(new Date(lastContact), 'MMM d')}` : 'No contact logged'}</Badge>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button size="sm" className="h-10 text-xs gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90"
-                          onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
-                          <CreditCard className="h-4 w-4" /> Take Payment
-                        </Button>
-                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3"
-                          onClick={(e) => handleOpenReminderDialog(e, event)}>
-                          <DollarSign className="h-4 w-4" /> Remind
-                        </Button>
-                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3"
-                          onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
-                          <StickyNote className="h-4 w-4" /> Log / Arrange Date
-                        </Button>
-                        <Button variant="ghost" size="sm" className="h-10 text-xs gap-1.5 px-3"
-                          onClick={(e) => { e.stopPropagation(); navigate(`/admin/event/${event.id}`); }}>
-                          <Eye className="h-4 w-4" /> Manage / Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </CardContent>
-            )}
-          </Card>
-        )}
-
         {/* Content */}
         <Card>
           <CardHeader className="pb-3">
@@ -590,7 +613,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
               )}
             </div>
             {viewMode === 'list' && !showPast && hiddenPastCount > 0 && !search && statusFilter === 'all' && (
-              <p className="text-xs text-muted-foreground mt-1">Past events that still owe money are in the Past-Due Balances card above.</p>
+              <p className="text-xs text-muted-foreground mt-1">Past events that still owe money are listed under Past due at the top.</p>
             )}
           </CardHeader>
           <CardContent className="p-3 sm:p-6">
@@ -614,7 +637,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
               />
             ) : (
               <>
-              <p className="mb-3 text-xs text-muted-foreground rounded-md border border-dashed px-3 py-2">Tip: Estimates are valid 7 days. If the customer called, texted, or agreed to a payment arrangement, log it (Log Call / Note) so the quote isn't treated as expired. Customer agreed by phone? Tap Approve, or Pay to approve and record the deposit in one step.</p>
               {/* Phone and tablet (below 1024px): cards, two-up from 768px */}
               <div className="grid gap-3 md:grid-cols-2 lg:hidden">
                 {paginatedEvents.map((event) => {

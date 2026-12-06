@@ -10,11 +10,12 @@ export interface FAQItem {
 
 export const viewHelpTips: Record<string, HelpTip[]> = {
   events: [
-    { text: "New quote requests appear in New Submissions at the top (collapsed on phones — tap to open). Open one to review and build the quote." },
+    { text: "The row at the top counts what needs you: New submissions, Awaiting deposit and Past due. Tap a number to open its list, then open a request to review and build the quote." },
     { text: "The list is sorted by event date (soonest first). Use Sort — or the Filters button on phones — to sort by submission date." },
-    { text: "Past-Due Balances (red card) only shows approved events that still owe money after a due date or the event date. Unapproved quotes never show as overdue." },
+    { text: "Past due only counts approved events that still owe money after a due date or the event date. Unapproved quotes never show as overdue." },
+    { text: "Estimates are valid 7 days. If the customer called, texted, or agreed to a payment arrangement, log it (Log Call / Note) so the quote isn't treated as expired. Customer agreed by phone? Tap Approve, or Pay to approve and record the deposit in one step." },
     { text: "Fully paid past events are tucked away under “Show past events”. Use List, Week or Month to see your schedule." },
-    { text: "Buttons: green Pay = take or record a payment · amber Remind = preview and send a payment reminder · Call = phone the customer · View = open the event." },
+    { text: "Buttons: green Pay = take or record a payment · Remind = preview and send a payment reminder · Call = phone the customer · View = open the event." },
     { text: "Phone customer or repeat client? Tap “+ New Event” and search their name, phone or email to autofill." },
     { text: "Stuck? Tap Assistant at the top to ask a question or send a request to the developer." },
   ],
@@ -51,11 +52,11 @@ export const eventLifecycle = [
 ];
 
 export const gettingStartedSteps = [
-  "Check New Submissions daily and open each new request.",
+  "Check the New submissions number at the top of Events daily and open each new request.",
   "Review the menu and guest count, then build the quote — line items are created from the request automatically.",
   "Preview and send the quote. The customer sees a “Catering Quote” until they approve it.",
   "Once approved it becomes a “Catering Invoice” with the 10% / 40% / 50% payment schedule.",
-  "Watch the Past-Due Balances card and send reminders with the amber Remind button (automatic reminders are off).",
+  "Watch the Past due number at the top of Events and send reminders with the Remind button (automatic reminders are off).",
   "Take phone payments with the green Pay button, and record cash, checks, ACH or WaveApp payments there too.",
   "After the event, mark it complete and send the thank-you email when you are ready.",
 ];

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { LogOut, BookOpen } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { MobileAdminNav } from './mobile/MobileAdminNav';
+import { AdminTopNav, AdminBottomNav } from './AdminNav';
 import { AdminHelpButton } from './help/AdminHelpButton';
 import { AdminAssistant } from './help/AdminAssistant';
 
@@ -37,13 +37,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             
             <div className="flex items-center gap-1">
               {!isStaffPage && (
-                <Button asChild variant="ghost" size="sm" className="min-h-[40px]">
-                  <Link to="/admin/guide" aria-label="Admin guide"><BookOpen className="h-4 w-4" /><span className="ml-1 hidden sm:inline lg:hidden min-[1200px]:inline">Guide</span></Link>
+                <Button asChild variant="ghost" size="sm" className="hidden min-h-[40px] lg:inline-flex">
+                  <Link to="/admin/guide" aria-label="Admin guide"><BookOpen className="h-4 w-4" /><span className="ml-1 hidden min-[1200px]:inline">Guide</span></Link>
                 </Button>
               )}
               {!isStaffPage && <AdminAssistant />}
               <div className="hidden lg:flex items-center gap-1">
-              <MobileAdminNav />
+              <AdminTopNav />
               <AdminHelpButton />
               <Button
                 variant="ghost"
@@ -62,9 +62,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </div>
       </header>
 
-      <div className="lg:hidden print:hidden">
-        <MobileAdminNav />
-      </div>
+      <AdminBottomNav />
 
       <main className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-[env(safe-area-inset-bottom)] overflow-x-hidden">
         {children}
