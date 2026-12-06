@@ -522,7 +522,7 @@ export function MobileEstimateView({ quote, invoice, onClose }: MobileEstimateVi
                       {/* Warning: vegetarian portions requested but no entrees selected */}
                       {quote?.guest_count_with_restrictions && parseInt(quote.guest_count_with_restrictions, 10) > 0 &&
                         (!quote?.vegetarian_entrees || !Array.isArray(quote.vegetarian_entrees) || quote.vegetarian_entrees.length === 0) && (
-                        <div className="flex items-center gap-2 p-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                        <div className="flex items-center gap-2 p-2 rounded-md border">
                           <AlertCircle className="h-3 w-3 text-amber-600 flex-shrink-0" />
                           <p className="text-xs text-amber-700 dark:text-amber-400">
                             {quote.guest_count_with_restrictions} vegetarian portion(s) — no entrées selected. Follow up needed.
@@ -961,7 +961,7 @@ export function MobileEstimateView({ quote, invoice, onClose }: MobileEstimateVi
       {/* Fixed Bottom Actions */}
       <div className="fixed bottom-0 left-0 right-0 bg-card border-t p-4 space-y-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {hasUnsavedChanges && (
-          <div className="flex items-center gap-2 mb-2 p-2 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
+          <div className="flex items-center gap-2 mb-2 p-2 rounded-lg bg-muted/60">
             <AlertCircle className="h-4 w-4 text-amber-600" />
             <span className="text-xs text-amber-700 dark:text-amber-400 flex-1">Unsaved changes</span>
             <Button variant="ghost" size="sm" onClick={discardAllChanges}>

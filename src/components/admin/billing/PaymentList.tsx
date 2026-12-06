@@ -27,9 +27,9 @@ function getStatusBadge(status: string) {
   const variants: Record<string, { label: string; className: string }> = {
     draft: { label: 'Draft', className: 'bg-muted text-muted-foreground' },
     sent: { label: 'Sent', className: 'bg-blue-500/10 text-blue-700' },
-    viewed: { label: 'Viewed', className: 'bg-amber-500/10 text-amber-700' },
+    viewed: { label: 'Viewed', className: 'text-amber-700' },
     approved: { label: 'Approved', className: 'bg-green-500/10 text-green-700' },
-    payment_pending: { label: 'Payment Pending', className: 'bg-orange-500/10 text-orange-700' },
+    payment_pending: { label: 'Payment Pending', className: 'text-orange-700' },
     partially_paid: { label: 'Partially Paid', className: 'bg-purple-500/10 text-purple-700' },
     paid: { label: 'Paid', className: 'bg-emerald-500/10 text-emerald-700' },
     overdue: { label: 'Overdue', className: 'bg-destructive/10 text-destructive' },
@@ -285,7 +285,7 @@ export function PaymentList() {
                 {nextMilestone && balanceRemaining > 0 && (
                   <div className={`flex items-center gap-3 p-3 rounded-lg ${
                     milestoneOverdue ? 'bg-destructive/10' : 
-                    milestoneDueToday ? 'bg-amber-500/10' : 
+                    milestoneDueToday ? 'bg-muted/50' : 
                     'bg-muted/50'
                   }`}>
                     {milestoneOverdue ? (

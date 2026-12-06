@@ -38,7 +38,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <div className="flex items-center gap-1">
               {!isStaffPage && (
                 <Button asChild variant="ghost" size="sm" className="min-h-[40px]">
-                  <Link to="/admin/guide" aria-label="Admin guide"><BookOpen className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Guide</span></Link>
+                  <Link to="/admin/guide" aria-label="Admin guide"><BookOpen className="h-4 w-4" /><span className="ml-1 hidden sm:inline lg:hidden min-[1200px]:inline">Guide</span></Link>
                 </Button>
               )}
               {!isStaffPage && <AdminAssistant />}
@@ -50,9 +50,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 size="sm"
                 onClick={signOut}
                 className="gap-2"
+                aria-label="Sign out"
+                title="Sign out"
               >
                 <LogOut className="h-4 w-4" />
-                <span>Sign Out</span>
+                <span className="hidden min-[1200px]:inline">Sign Out</span>
               </Button>
               </div>
             </div>

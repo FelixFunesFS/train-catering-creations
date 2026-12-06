@@ -126,7 +126,7 @@ export function AdminAssistant() {
     <>
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)} className="gap-2 h-10" aria-label="Open admin assistant">
         <ChefHat className="h-4 w-4" />
-        <span className="hidden sm:inline">Assistant</span>
+        <span className="hidden sm:inline lg:hidden min-[1200px]:inline">Assistant</span>
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>

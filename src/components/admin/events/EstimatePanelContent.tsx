@@ -306,8 +306,8 @@ export const EstimatePanelContent = memo(function EstimatePanelContent({
 
       {/* Unified Save Bar - appears when there are unsaved changes */}
       {hasUnsavedChanges && (
-        <div className="sticky bottom-0 -mx-4 lg:-mx-6 px-4 lg:px-6 py-3 bg-amber-50 dark:bg-amber-950/50 border-t border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3">
-          <Badge variant="outline" className="text-amber-700 dark:text-amber-300 border-amber-400 bg-amber-100 dark:bg-amber-900/30">
+        <div className="sticky bottom-0 -mx-4 lg:-mx-6 px-4 lg:px-6 py-3 bg-card border-t flex items-center justify-between gap-3">
+          <Badge variant="outline" className="text-amber-700 dark:text-amber-300 border-amber-400">
             ⚠️ Unsaved changes
           </Badge>
           <div className="flex gap-2">

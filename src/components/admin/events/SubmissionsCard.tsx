@@ -3,7 +3,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { format, formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { useQuotes, useUpdateQuoteStatus } from '@/hooks/useQuotes';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +15,7 @@ import { Database } from '@/integrations/supabase/types';
 type QuoteRequest = Database['public']['Tables']['quote_requests']['Row'];
 
 const statusColors: Record<string, string> = {
-  pending: 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20',
+  pending: 'text-yellow-700 border-yellow-500/20',
   under_review: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
 };
 
@@ -30,8 +29,6 @@ interface SubmissionsCardProps {
 
 export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
   const navigate = useNavigate();
-  
-  const isMobile = useMediaQuery('(max-width: 640px)');
   
   const { data: quotes, isLoading } = useQuotes();
   const updateStatus = useUpdateQuoteStatus();
@@ -100,10 +97,10 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
 
   if (isLoading) {
     return (
-      <Card className="border-amber-200 bg-amber-50/30 dark:bg-amber-950/10 dark:border-amber-800/30">
+      <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
-            <Inbox className="h-5 w-5 text-amber-600" />
+            <Inbox className="h-5 w-5 text-muted-foreground" />
             New Submissions
           </CardTitle>
         </CardHeader>
@@ -118,10 +115,10 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
 
   if (submissionCount === 0) {
     return (
-      <Card className="border-green-200 bg-green-50/30 dark:bg-green-950/10 dark:border-green-800/30">
+      <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
-            <Inbox className="h-5 w-5 text-green-600" />
+            <Inbox className="h-5 w-5 text-success" />
             New Submissions
           </CardTitle>
         </CardHeader>
@@ -135,7 +132,7 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
   }
 
   return (
-    <Card className="border-amber-200 bg-amber-50/30 dark:bg-amber-950/10 dark:border-amber-800/30">
+    <Card>
       <CardHeader className="p-0">
         <button
           type="button"
@@ -145,9 +142,9 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
         >
           <div className="min-w-0">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Inbox className="h-5 w-5 text-amber-600 shrink-0" />
+              <Inbox className="h-5 w-5 shrink-0" />
               New Submissions
-              <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+              <Badge variant="secondary">
                 {submissionCount}
               </Badge>
             </CardTitle>
@@ -157,7 +154,7 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
               </p>
             )}
           </div>
-          <span className="flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400 shrink-0">
+          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground shrink-0">
             {expanded ? 'Hide' : 'Show'}
             <ChevronDown className={`h-5 w-5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </span>
@@ -171,13 +168,12 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
         {visible.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-4">No submissions match "{search}".</p>
         )}
-        {isMobile ? (
-          /* Mobile Card Layout */
-          <div className="space-y-3">
+        {/* Phone and tablet (below 1024px): cards, two-up from 768px */}
+          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
             {visible.map((event) => (
               <div
                 key={event.id}
-                className="p-4 border border-amber-200 rounded-lg bg-card active:bg-muted/50 transition-colors cursor-pointer"
+                className="flex flex-col p-4 border rounded-lg bg-card active:bg-muted/50 transition-colors cursor-pointer"
                 onClick={() => handleClick(event)}
               >
                 <div className="flex justify-between items-start mb-2">
@@ -194,8 +190,8 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
                 </div>
                 
                 <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <Clock className="h-3.5 w-3.5 text-amber-600" />
-                  <span className="font-medium text-amber-700 dark:text-amber-400">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span className="font-medium text-foreground">
                     {formatDistanceToNow(new Date(event.created_at!), { addSuffix: true })}
                   </span>
                 </div>
@@ -207,7 +203,7 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
                     {event.guest_count}
                   </span>
                 </div>
-                <div className="mt-3 flex justify-end">
+                <div className="mt-auto pt-3 flex justify-end">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -223,8 +219,8 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
               </div>
             ))}
           </div>
-        ) : (
-          /* Desktop Table Layout */
+          {/* Desktop (1024px and up): table */}
+          <div className="hidden lg:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -236,8 +232,8 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
                 </TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Event</TableHead>
-                <TableHead className="hidden md:table-cell">Date</TableHead>
-                <TableHead className="hidden sm:table-cell text-center">Guests</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead className="text-center">Guests</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-[180px]"></TableHead>
               </TableRow>
@@ -246,32 +242,29 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
               {visible.map((event) => (
                 <TableRow 
                   key={event.id} 
-                  className="cursor-pointer hover:bg-amber-100/50 dark:hover:bg-amber-900/20"
+                  className="cursor-pointer hover:bg-muted/50"
                   onClick={() => handleClick(event)}
                 >
                   <TableCell>
-                    <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-medium text-sm">
+                    <span className="flex items-center gap-1.5 font-medium text-sm">
                       {formatDistanceToNow(new Date(event.created_at!), { addSuffix: true })}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div>
                       <p className="font-medium">{event.contact_name}</p>
-                      <p className="text-xs text-muted-foreground hidden sm:block">{event.email}</p>
+                      <p className="text-xs text-muted-foreground">{event.email}</p>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div>
                       <p className="font-medium">{event.event_name}</p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 md:hidden">
-                        {format(parseDateFromLocalString(event.event_date), 'MMM d, yyyy')}
-                      </p>
                     </div>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap">
                     {format(parseDateFromLocalString(event.event_date), 'MMM d, yyyy')}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell text-center">
+                  <TableCell className="text-center">
                     {event.guest_count}
                   </TableCell>
                   <TableCell>
@@ -298,7 +291,7 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="gap-1 text-amber-700 hover:text-amber-800 hover:bg-amber-100"
+                      className="gap-1"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleClick(event);
@@ -313,7 +306,7 @@ export function SubmissionsCard({ onEventClick }: SubmissionsCardProps) {
               ))}
             </TableBody>
           </Table>
-        )}
+          </div>
       </CardContent>
       )}
       <AlertDialog open={!!pendingCancel} onOpenChange={(o) => !o && setPendingCancel(null)}>

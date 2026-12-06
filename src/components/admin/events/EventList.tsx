@@ -8,7 +8,6 @@ import { useNavigate } from 'react-router-dom';
 import { useQuotes } from '@/hooks/useQuotes';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +19,6 @@ import { Search, X, Eye, Loader2, FileText, Receipt, Mail, MailOpen, Globe, List
 import { useToast } from '@/hooks/use-toast';
 import { isMilitaryEvent, getMilitaryBadgeStyles } from '@/utils/eventTypeUtils';
 import { getPaymentStatus, getNextUnpaidMilestone } from '@/utils/statusHelpers';
-import { EventDetail } from './EventDetail';
 import { SendPaymentReminderDialog } from './SendPaymentReminderDialog';
 import { PaymentRecorder } from '@/components/admin/billing/PaymentRecorder';
 import { EventWeekView } from './EventWeekView';
@@ -75,7 +73,7 @@ function useRawInvoices() {
 }
 
 const eventStatusColors: Record<string, string> = {
-  pending: 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20',
+  pending: 'text-yellow-700 border-yellow-500/20',
   under_review: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
   estimated: 'bg-purple-500/10 text-purple-700 border-purple-500/20',
   quoted: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20',
@@ -91,7 +89,7 @@ const eventStatusColors: Record<string, string> = {
 
 const estimateStatusColors: Record<string, string> = {
   draft: 'bg-gray-500/10 text-gray-700 border-gray-500/20',
-  pending_review: 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20',
+  pending_review: 'text-yellow-700 border-yellow-500/20',
   sent: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
   viewed: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20',
   approved: 'bg-green-500/10 text-green-700 border-green-500/20',
@@ -165,7 +163,6 @@ interface EventListProps {
 
 export function EventList({ excludeStatuses = [] }: EventListProps) {
   const [search, setSearch] = useState('');
-  const [selectedQuote, setSelectedQuote] = useState<QuoteRequest | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [reminderDialogEvent, setReminderDialogEvent] = useState<EventWithInvoice | null>(null);
@@ -192,7 +189,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
   }, [sortBy]);
   
   const navigate = useNavigate();
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
   
   const { data: quotes, isLoading: quotesLoading, error: quotesError } = useQuotes({ search: search || undefined });
   const { data: invoices, isLoading: invoicesLoading } = useRawInvoices();
@@ -270,7 +266,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
   }, [quotes, invoices, excludeStatuses, statusFilter, serviceTypeFilter, sortBy, sortOrder]);
 
   const isLoading = quotesLoading || invoicesLoading;
-  const isMobile = useMediaQuery('(max-width: 640px)');
 
   // Past events collapse: hide past events unless they still owe money.
   // Searching or picking a status filter shows everything.
@@ -465,7 +460,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
         )}
 
         {viewMode === 'list' && overdueEvents.length > 0 && (
-          <Card className="border-destructive/30 bg-destructive/5">
+          <Card>
             <button type="button" onClick={() => setOverdueOpen(o => !o)} aria-expanded={overdueOpen}
               className="w-full flex items-center justify-between gap-3 p-4 sm:px-6 text-left min-h-[56px]">
               <div className="min-w-0">
@@ -478,7 +473,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                   Past events with {formatCurrency(overdueEvents.reduce((t, e) => t + (snapshots.get(e.invoice!.id)?.balanceCents ?? 0), 0))} still owed
                 </p>
               </div>
-              <span className="text-xs font-medium text-destructive shrink-0">{overdueOpen ? 'Hide' : 'Show'}</span>
+              <span className="text-xs font-medium text-muted-foreground shrink-0">{overdueOpen ? 'Hide' : 'Show'}</span>
             </button>
             {overdueOpen && (
               <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0 space-y-3">
@@ -499,7 +494,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
                           <CreditCard className="h-4 w-4" /> Record Payment
                         </Button>
-                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3 border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 hover:text-amber-900 dark:text-amber-300"
+                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3"
                           onClick={(e) => handleOpenReminderDialog(e, event)}>
                           <DollarSign className="h-4 w-4" /> Remind
                         </Button>
@@ -517,18 +512,18 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
         )}
 
         {viewMode === 'list' && awaitingDeposit.length > 0 && (
-          <Card className="border-amber-500/40 bg-amber-500/5">
+          <Card>
             <button type="button" onClick={() => setAwaitingOpen(o => !o)} aria-expanded={awaitingOpen}
               className="w-full flex items-center justify-between gap-3 p-4 sm:px-6 text-left min-h-[56px]">
               <div className="min-w-0">
                 <p className="text-lg font-semibold flex items-center gap-2">
                   <CreditCard className="h-5 w-5 text-amber-600 shrink-0" />
                   Approved – Awaiting Deposit
-                  <Badge variant="outline" className="border-amber-500/40 text-amber-800 dark:text-amber-300">{awaitingDeposit.length}</Badge>
+                  <Badge variant="outline">{awaitingDeposit.length}</Badge>
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">Approved, upcoming, nothing paid yet, and the first payment date has passed. Pay, remind, change the date, or cancel.</p>
               </div>
-              <span className="text-xs font-medium text-amber-800 dark:text-amber-300 shrink-0">{awaitingOpen ? 'Hide' : 'Show'}</span>
+              <span className="text-xs font-medium text-muted-foreground shrink-0">{awaitingOpen ? 'Hide' : 'Show'}</span>
             </button>
             {awaitingOpen && (
               <CardContent className="p-3 sm:p-6 pt-0 sm:pt-0 space-y-3">
@@ -559,7 +554,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
                           <CreditCard className="h-4 w-4" /> Take Payment
                         </Button>
-                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3 border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 hover:text-amber-900 dark:text-amber-300"
+                        <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3"
                           onClick={(e) => handleOpenReminderDialog(e, event)}>
                           <DollarSign className="h-4 w-4" /> Remind
                         </Button>
@@ -617,10 +612,11 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                 currentDate={currentDate}
                 onEventClick={handleEventClick}
               />
-            ) : isMobile ? (
-              /* Mobile Card Layout */
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground rounded-md border border-dashed px-3 py-2">Tip: Estimates are valid 7 days. If the customer called, texted, or agreed to a payment arrangement, log it (Log Call / Note) so the quote isn't treated as expired. Customer agreed by phone? Tap Approve, or Pay to approve and record the deposit in one step.</p>
+            ) : (
+              <>
+              <p className="mb-3 text-xs text-muted-foreground rounded-md border border-dashed px-3 py-2">Tip: Estimates are valid 7 days. If the customer called, texted, or agreed to a payment arrangement, log it (Log Call / Note) so the quote isn't treated as expired. Customer agreed by phone? Tap Approve, or Pay to approve and record the deposit in one step.</p>
+              {/* Phone and tablet (below 1024px): cards, two-up from 768px */}
+              <div className="grid gap-3 md:grid-cols-2 lg:hidden">
                 {paginatedEvents.map((event) => {
                   const { icon: ActionIcon, label: actionLabel } = getActionDetails(event.workflow_status);
                   const invoice = event.invoice;
@@ -628,7 +624,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                   return (
                     <div
                       key={event.id}
-                      className="p-4 border rounded-lg bg-card active:bg-muted/50 transition-colors cursor-pointer"
+                      className="flex flex-col p-4 border rounded-lg bg-card active:bg-muted/50 transition-colors cursor-pointer"
                       onClick={() => navigate(`/admin/event/${event.id}`)}
                     >
                       <div className="flex justify-between items-start mb-2">
@@ -669,7 +665,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                         const ps = getProposalStatus(invoice)!;
                         const warn = ps.state === 'needs_follow_up';
                         return (
-                          <div className={`mb-3 rounded-md px-3 py-2 text-xs ${warn ? 'border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'bg-muted/40'}`}>
+                          <div className={`mb-3 rounded-md px-3 py-2 text-xs ${warn ? 'border border-amber-500/40 text-amber-800 dark:text-amber-300' : 'bg-muted/40'}`}>
                             <p className="font-medium text-foreground">Estimate {formatCurrency(invoice.total_amount)} · {ps.label}{ps.daysSinceSent !== null ? ` (${ps.daysSinceSent}d ago)` : ''}</p>
                             <p className={warn ? '' : 'text-muted-foreground'}>{ps.detail}. No payment is owed until approved.</p>
                           </div>
@@ -718,7 +714,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       </div>
 
                       {/* Labeled action buttons for mobile */}
-                      <div className="grid grid-cols-2 gap-2 pt-3 border-t [&>button]:w-full [&>button]:justify-center">
+                      <div className="mt-auto grid grid-cols-2 gap-2 pt-3 border-t [&>button]:w-full [&>button]:justify-center">
                         {event.phone && (
                           <Button
                             variant="outline"
@@ -753,7 +749,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-10 text-xs font-medium gap-1.5 px-3 border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 hover:text-amber-900 dark:text-amber-300"
+                            className="h-10 text-xs font-medium gap-1.5 px-3"
                             onClick={(e) => handleOpenReminderDialog(e, event)}
                           >
                             <DollarSign className="h-4 w-4" />
@@ -802,11 +798,9 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                   );
                 })}
               </div>
-            ) : (
-              /* Desktop Table Layout */
-              <>
-              <p className="mb-3 text-xs text-muted-foreground rounded-md border border-dashed px-3 py-2">Tip: Estimates are valid 7 days. If the customer called, texted, or agreed to a payment arrangement, log it (Log Call / Note) so the quote isn't treated as expired. Customer agreed by phone? Tap Approve, or Pay to approve and record the deposit in one step.</p>
-              <Table className="[&_th]:lg:px-2 [&_td]:lg:px-2">
+              {/* Desktop (1024px and up): table. Invoice # joins at 1200px, the two timestamps at 1340px, so it never scrolls sideways */}
+              <div className="hidden lg:block">
+              <Table className="[&_th]:px-2 [&_td]:px-2">
                 <TableHeader>
                   <TableRow>
                     <SortableTableHead 
@@ -815,7 +809,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       currentSortBy={sortBy} 
                       currentSortOrder={sortOrder}
                       onSort={handleSort}
-                      className="hidden lg:table-cell"
+                      className="hidden min-[1340px]:table-cell"
                     />
                     <SortableTableHead 
                       label="Event Date" 
@@ -837,7 +831,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       currentSortBy={sortBy} 
                       currentSortOrder={sortOrder}
                       onSort={handleSort}
-                      className="hidden sm:table-cell"
                     />
                     <SortableTableHead 
                       label="Guests" 
@@ -845,7 +838,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       currentSortBy={sortBy} 
                       currentSortOrder={sortOrder}
                       onSort={handleSort}
-                      className="hidden lg:table-cell"
                     />
                     <SortableTableHead 
                       label="Status"
@@ -860,7 +852,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       currentSortBy={sortBy} 
                       currentSortOrder={sortOrder}
                       onSort={handleSort}
-                      className="hidden lg:table-cell"
                     />
                     <SortableTableHead 
                       label="Invoice #" 
@@ -868,7 +859,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       currentSortBy={sortBy} 
                       currentSortOrder={sortOrder}
                       onSort={handleSort}
-                      className="hidden lg:table-cell"
+                      className="hidden min-[1200px]:table-cell"
                     />
                     <SortableTableHead 
                       label="Total" 
@@ -876,7 +867,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       currentSortBy={sortBy} 
                       currentSortOrder={sortOrder}
                       onSort={handleSort}
-                      className="hidden lg:table-cell"
                     />
                     <SortableTableHead 
                       label="Last Edited" 
@@ -884,7 +874,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       currentSortBy={sortBy} 
                       currentSortOrder={sortOrder}
                       onSort={handleSort}
-                      className="hidden lg:table-cell"
+                      className="hidden min-[1340px]:table-cell"
                     />
                     <TableHead className="w-10" />
                   </TableRow>
@@ -898,15 +888,9 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                     <TableRow 
                       key={event.id} 
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => {
-                        if (isDesktop) {
-                          navigate(`/admin/event/${event.id}`);
-                        } else {
-                          setSelectedQuote(event);
-                        }
-                      }}
+                      onClick={() => navigate(`/admin/event/${event.id}`)}
                     >
-                      <TableCell className="hidden lg:table-cell text-muted-foreground whitespace-nowrap">
+                      <TableCell className="hidden min-[1340px]:table-cell text-muted-foreground whitespace-nowrap">
                         {formatDateTimeShortET(event.created_at!)}
                       </TableCell>
                       <TableCell className="font-medium whitespace-nowrap">
@@ -915,7 +899,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       <TableCell>
                         <div>
                           <p className="font-medium">{event.contact_name}</p>
-                          <p className="text-xs text-muted-foreground hidden sm:block">{event.email}</p>
+                          <p className="text-xs text-muted-foreground truncate max-w-[13rem]" title={event.email}>{event.email}</p>
                           {isMilitaryEvent(event.event_type) && (
                             <Badge className={getMilitaryBadgeStyles().className + " text-[10px] px-1 py-0 mt-0.5"}>
                               <Shield className="h-2.5 w-2.5 mr-0.5" />
@@ -924,10 +908,10 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell">
+                      <TableCell>
                         {event.event_name}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell">
+                      <TableCell>
                         {event.guest_count}
                       </TableCell>
                       <TableCell>
@@ -938,12 +922,12 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           {formatStatus(event.workflow_status)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell">
+                      <TableCell>
                         {(() => {
                           if (!invoice) return <span className="text-muted-foreground">—</span>;
                           const ps = getProposalStatus(invoice);
                           if (ps) return (
-                            <Badge variant="outline" title={ps.detail} className={`text-xs ${ps.state === 'needs_follow_up' ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>
+                            <Badge variant="outline" title={ps.detail} className={`text-xs ${ps.state === 'needs_follow_up' ? 'border-amber-500/40 text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>
                               {ps.label}
                             </Badge>
                           );
@@ -959,30 +943,30 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           );
                         })()}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell">
+                      <TableCell className="hidden min-[1200px]:table-cell">
                         {invoice?.invoice_number ? (
                           <span className="font-mono text-sm">{invoice.invoice_number}</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell">
+                      <TableCell>
                         {invoice ? (
                           <span className="font-medium">{formatCurrency(invoice.total_amount)}</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell text-muted-foreground whitespace-nowrap">
+                      <TableCell className="hidden min-[1340px]:table-cell text-muted-foreground whitespace-nowrap">
                         {event.updated_at ? formatDateTimeShortET(event.updated_at) : '—'}
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
                         {invoice && isPreApproval(invoice.workflow_status) && invoice.workflow_status !== 'draft' && (
                           <AdminApproveButton invoiceId={invoice.id} quoteId={event.id} customerName={event.contact_name} className="h-8 mr-1" />
                         )}
-                        <Button variant="outline" size="sm" className="h-8 mr-1 gap-1 text-xs" aria-label="Log contact"
+                        <Button variant="outline" size="sm" className="h-8 mr-1 gap-1 text-xs" aria-label="Log contact" title="Log contact"
                           onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
-                          <StickyNote className="h-3.5 w-3.5" /> Log
+                          <StickyNote className="h-3.5 w-3.5" /><span className="hidden min-[1200px]:inline">Log</span>
                         </Button>
                         {invoice && takePaymentStatuses.includes(invoice.workflow_status) && (
                           <Tooltip>
@@ -1024,6 +1008,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                 })}
                 </TableBody>
               </Table>
+              </div>
               </>
             )}
           </CardContent>
@@ -1040,14 +1025,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
             </div>
           )}
         </Card>
-
-        {/* Detail Modal */}
-        {selectedQuote && (
-          <EventDetail 
-            quote={selectedQuote} 
-            onClose={() => setSelectedQuote(null)} 
-          />
-        )}
 
         {/* Take Payment dialog (mounted only on demand) */}
         {paymentInvoiceId && (
@@ -1068,57 +1045,5 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
         )}
       </div>
     </TooltipProvider>
-  );
-}
-
-// Email tracking indicator component
-function EmailTrackingIndicator({ invoice }: { invoice: InvoiceForEvent | null }) {
-  if (!invoice) {
-    return <span className="text-muted-foreground text-sm">—</span>;
-  }
-
-  const { sent_at, email_opened_at, viewed_at } = invoice;
-
-  // No email sent yet
-  if (!sent_at) {
-    return <span className="text-muted-foreground text-sm">Not sent</span>;
-  }
-
-  return (
-    <div className="flex items-center gap-1">
-      {/* Email sent indicator */}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div className={`p-1 rounded ${email_opened_at ? 'text-green-600' : 'text-blue-600'}`}>
-            {email_opened_at ? (
-              <MailOpen className="h-4 w-4" />
-            ) : (
-              <Mail className="h-4 w-4" />
-            )}
-          </div>
-        </TooltipTrigger>
-        <TooltipContent>
-          {email_opened_at ? (
-            <p>Email opened {format(new Date(email_opened_at), 'MMM d, h:mm a')}</p>
-          ) : (
-            <p>Email sent {format(new Date(sent_at), 'MMM d, h:mm a')}</p>
-          )}
-        </TooltipContent>
-      </Tooltip>
-
-      {/* Portal viewed indicator */}
-      {viewed_at && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className="p-1 rounded text-purple-600">
-              <Globe className="h-4 w-4" />
-            </div>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>Portal viewed {format(new Date(viewed_at), 'MMM d, h:mm a')}</p>
-          </TooltipContent>
-        </Tooltip>
-      )}
-    </div>
   );
 }

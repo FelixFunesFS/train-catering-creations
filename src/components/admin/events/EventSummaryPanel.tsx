@@ -45,7 +45,7 @@ interface EventSummaryPanelProps {
 }
 
 const statusColors: Record<string, string> = {
-  pending: 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20',
+  pending: 'text-yellow-700 border-yellow-500/20',
   under_review: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
   estimated: 'bg-purple-500/10 text-purple-700 border-purple-500/20',
   quoted: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20',
@@ -367,7 +367,7 @@ export function EventSummaryPanel({ event, onClose, onViewFull }: EventSummaryPa
                     </Badge>
                   )}
                   {event.cocktail_hour && (
-                    <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-700">
+                    <Badge variant="outline" className="text-xs text-amber-700 dark:text-amber-300 dark:border-amber-700">
                       🍸 Cocktail Hour
                     </Badge>
                   )}
@@ -458,7 +458,7 @@ export function EventSummaryPanel({ event, onClose, onViewFull }: EventSummaryPa
                   <Button className="h-11 bg-success text-success-foreground hover:bg-success/90" onClick={() => setPayOpen(true)}>
                     <CreditCard className="h-4 w-4 mr-1.5" /> Record Payment
                   </Button>
-                  <Button variant="outline" className="h-11 border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 hover:text-amber-900 dark:text-amber-300" onClick={() => setRemindOpen(true)}>
+                  <Button variant="outline" className="h-11" onClick={() => setRemindOpen(true)}>
                     <DollarSign className="h-4 w-4 mr-1.5" /> Send Reminder
                   </Button>
                 </div>

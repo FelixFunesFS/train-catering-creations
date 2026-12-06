@@ -21,7 +21,7 @@ interface EventChecklistPanelProps {
 // Task type colors matching database CHECK constraint values
 const taskTypeColors: Record<string, string> = {
   pre_event: 'bg-blue-100 text-blue-700 border-blue-200',
-  day_of: 'bg-orange-100 text-orange-700 border-orange-200',
+  day_of: 'text-orange-700',
   post_event: 'bg-green-100 text-green-700 border-green-200',
 };
 

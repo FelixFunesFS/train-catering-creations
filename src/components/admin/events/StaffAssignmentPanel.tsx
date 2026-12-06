@@ -31,8 +31,8 @@ interface StaffAssignmentPanelProps {
 }
 
 const roleConfig: Record<StaffAssignment['role'], { label: string; icon: typeof ChefHat; color: string }> = {
-  lead_chef: { label: 'Lead Chef', icon: ChefHat, color: 'bg-amber-100 text-amber-700 border-amber-200' },
-  sous_chef: { label: 'Sous Chef', icon: ChefHat, color: 'bg-orange-100 text-orange-700 border-orange-200' },
+  lead_chef: { label: 'Lead Chef', icon: ChefHat, color: 'text-amber-700' },
+  sous_chef: { label: 'Sous Chef', icon: ChefHat, color: 'text-orange-700' },
   server: { label: 'Server', icon: Utensils, color: 'bg-blue-100 text-blue-700 border-blue-200' },
   driver: { label: 'Driver', icon: Truck, color: 'bg-purple-100 text-purple-700 border-purple-200' },
   setup_crew: { label: 'Setup Crew', icon: Users, color: 'bg-green-100 text-green-700 border-green-200' },

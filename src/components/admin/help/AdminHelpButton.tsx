@@ -16,7 +16,7 @@ export function AdminHelpButton() {
         aria-label="Help"
       >
         <CircleHelp className="h-4 w-4" />
-        <span className="hidden sm:inline">Help</span>
+        <span className="hidden min-[1200px]:inline">Help</span>
       </Button>
       <AdminHelpDialog open={open} onOpenChange={setOpen} />
     </>

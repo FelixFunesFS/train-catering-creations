@@ -40,7 +40,7 @@ function dueText(s: PaymentSnapshot, eventDate?: string | null) {
 function status(s: PaymentSnapshot) {
   if (s.totalCents > 0 && s.balanceCents <= 0) return { label: 'Paid in Full', cls: 'bg-success/10 text-success border-success/30' };
   if (s.paidCents > 0) return { label: 'Partially Paid', cls: 'bg-blue-500/10 text-blue-700 border-blue-500/20' };
-  return { label: 'No Payments Yet', cls: 'bg-amber-500/10 text-amber-700 border-amber-500/20' };
+  return { label: 'No Payments Yet', cls: 'text-amber-700 border-amber-500/20' };
 }
 
 const PAYMENT_ACTIVE = ['approved', 'payment_pending', 'partially_paid', 'awaiting_payment', 'overdue'];
@@ -128,7 +128,7 @@ export function PaymentSnapshotFull({ snapshot, overdue, eventDate }: { snapshot
         <div><p className="text-[10px] uppercase text-muted-foreground">Paid</p><p className="text-sm font-semibold text-success">{money(snapshot.paidCents)}</p></div>
         <div><p className="text-[10px] uppercase text-muted-foreground">Balance</p><p className="text-sm font-semibold">{money(snapshot.balanceCents)}</p></div>
       </div>
-      {next && <p className="text-sm rounded-md bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2">Next payment — {next}</p>}
+      {next && <p className="text-sm rounded-md bg-muted/40 text-amber-800 dark:text-amber-300 px-3 py-2">Next payment — {next}</p>}
       <div className="space-y-1">
         <p className="text-xs font-medium text-muted-foreground">Payment history</p>
         {snapshot.recentPayments.length === 0 ? (

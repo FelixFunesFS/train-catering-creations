@@ -256,7 +256,7 @@ export function PaymentScheduleSection({
                   isPaid 
                     ? 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800' 
                     : isDue 
-                      ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800' 
+                      ? 'bg-card border-amber-500/40' 
                       : 'bg-card border-border'
                 }`}
               >

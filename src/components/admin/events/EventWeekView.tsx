@@ -34,7 +34,7 @@ interface EventWeekViewProps {
 }
 
 const statusColors: Record<string, string> = {
-  pending: 'border-l-yellow-500 bg-yellow-500/5',
+  pending: 'border-l-yellow-500',
   under_review: 'border-l-blue-500 bg-blue-500/5',
   estimated: 'border-l-purple-500 bg-purple-500/5',
   quoted: 'border-l-indigo-500 bg-indigo-500/5',

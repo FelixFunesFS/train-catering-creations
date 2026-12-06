@@ -84,7 +84,7 @@ function getStatusBadge(status: string, failedReason?: string | null) {
   const variants: Record<string, { label: string; className: string }> = {
     completed: { label: 'Completed', className: 'bg-emerald-500/10 text-emerald-700 border-emerald-200' },
     succeeded: { label: 'Succeeded', className: 'bg-emerald-500/10 text-emerald-700 border-emerald-200' },
-    pending: { label: 'Pending', className: 'bg-amber-500/10 text-amber-700 border-amber-200' },
+    pending: { label: 'Pending', className: 'text-amber-700' },
     failed: { label: 'Failed', className: 'bg-destructive/10 text-destructive border-destructive/20' },
     voided: { label: 'Voided', className: 'bg-muted text-muted-foreground border-border' },
   };
@@ -226,13 +226,13 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                   </div>
                 )}
                 {dup && over === 0 && (
-                  <div role="alert" className="rounded-lg border border-amber-300 bg-amber-500/10 p-3 text-sm">
+                  <div role="alert" className="rounded-lg border p-3 text-sm">
                     <p className="font-semibold text-amber-700">Possible duplicate payment</p>
                     <p className="text-muted-foreground mt-1">Two payments went through within 72 hours. Check that both were intended.</p>
                   </div>
                 )}
                 {processing.length > 0 && (
-                  <div className="rounded-lg border border-amber-300 bg-amber-500/10 p-3 text-sm">
+                  <div className="rounded-lg border p-3 text-sm">
                     <p className="font-semibold text-amber-700">Online payment in progress</p>
                     <p className="text-muted-foreground mt-1">
                       {processing.map(t => `${formatCurrency(t.amount)} started ${new Date(t.created_at).toLocaleDateString()}`).join(', ')}. Bank (ACH) payments can take 3-5 business days. The customer can't start another online payment while a bank payment is processing.
@@ -280,9 +280,9 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                       {pendingTransactions.map((tx) => (
                         <div 
                           key={tx.id} 
-                          className="flex items-start gap-4 p-4 border border-amber-200 bg-amber-50/50 rounded-lg"
+                          className="flex items-start gap-4 p-4 border rounded-lg"
                         >
-                          <div className="flex-shrink-0 p-2 bg-amber-100 rounded-full">
+                          <div className="flex-shrink-0 p-2 rounded-full bg-muted">
                             <Clock className="h-4 w-4 text-amber-600" />
                           </div>
                           
