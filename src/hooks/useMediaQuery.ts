@@ -40,14 +40,6 @@ export function useIsMobileQuery(): boolean {
   return useMediaQuery('(max-width: 767px)');
 }
 
-export function useIsTabletQuery(): boolean {
-  return useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
-}
-
-export function useIsDesktopQuery(): boolean {
-  return useMediaQuery('(min-width: 1024px)');
-}
-
 export function usePrefersReducedMotion(): boolean {
   return useMediaQuery('(prefers-reduced-motion: reduce)');
 }

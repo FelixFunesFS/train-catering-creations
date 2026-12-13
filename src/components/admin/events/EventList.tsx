@@ -1,4 +1,4 @@
-import { usePaymentSnapshots, type PaymentSnapshot } from '@/hooks/usePaymentSnapshots';
+import { usePaymentSnapshots } from '@/hooks/usePaymentSnapshots';
 import { PaymentSnapshotCompact, getOverdueInfo } from './PaymentSnapshotView';
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { usePagination } from '@/hooks/usePagination';
@@ -34,6 +34,7 @@ import { LogContactDialog } from './LogContactDialog';
 import { StickyNote, Inbox } from 'lucide-react';
 import { AttentionBar, AttentionPanel, type AttentionKey } from './AttentionBar';
 import { SubmissionsPanel } from './SubmissionsPanel';
+import { classifyAttention, owesMoney } from '@/lib/eventAttention';
 import { getProposalStatus, isPreApproval } from '@/utils/proposalStatus';
 import { formatDateTimeShortET } from '@/utils/formatters';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
@@ -157,16 +158,8 @@ interface EventWithInvoice extends QuoteRequest {
   invoice: InvoiceForEvent | null;
 }
 
-const OWING_INVOICE_STATUSES = ['approved', 'payment_pending', 'partially_paid', 'overdue'];
-
-/** An approved, not-cancelled event whose invoice still has a balance. */
-function owesMoney(e: EventWithInvoice, snapshots: Map<string, PaymentSnapshot>): boolean {
-  if (!e.invoice || e.workflow_status === 'cancelled') return false;
-  if (!OWING_INVOICE_STATUSES.includes(e.invoice.workflow_status)) return false;
-  const snap = snapshots.get(e.invoice.id);
-  const balance = snap ? snap.balanceCents : ((e.invoice as any).balance_remaining ?? e.invoice.total_amount ?? 0);
-  return balance > 0;
-}
+/** The shared payment badge colours also serve the customer portal; admin shows warnings without a tinted fill. */
+const noWarmFill = (classes: string) => classes.replace(/\bbg-(?:amber|yellow|orange)-\d+\b/g, '').trim();
 
 type ViewMode = 'list' | 'week' | 'month';
 
@@ -299,37 +292,10 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
     return !v;
   });
   // What needs attention, shown as one status row above the list.
-  const attention = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const isPast = (d: string) => parseDateFromLocalString(d).getTime() < today.getTime();
-    const byEventDate = (a: EventWithInvoice, b: EventWithInvoice) =>
-      parseDateFromLocalString(a.event_date).getTime() - parseDateFromLocalString(b.event_date).getTime();
-    const submissions: QuoteRequest[] = [];
-    const overdue: EventWithInvoice[] = [];
-    const awaiting: EventWithInvoice[] = [];
-    (allQuotes || []).forEach(q => {
-      if (q.workflow_status === 'pending' || q.workflow_status === 'under_review') { submissions.push(q); return; }
-      const e: EventWithInvoice = { ...q, invoice: invoiceByQuote.get(q.id) || null };
-      const snap = e.invoice ? snapshots.get(e.invoice.id) : undefined;
-      const due = snap?.nextMilestone?.dueDate;
-      if (isPast(e.event_date)) {
-        // Past event that still owes money. An agreed future due date is a grace period: it stays in the list below.
-        if (owesMoney(e, snapshots) && !(due && !isPast(due))) overdue.push(e);
-      } else if (
-        // Approved, upcoming, nothing paid, and the first payment date has passed.
-        e.invoice && e.workflow_status !== 'cancelled'
-        && ['approved', 'payment_pending', 'overdue'].includes(e.invoice.workflow_status)
-        && snap && !(snap.paidCents > 0) && snap.balanceCents > 0 && !!due && isPast(due)
-      ) {
-        awaiting.push(e);
-      }
-    });
-    submissions.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
-    overdue.sort(byEventDate);
-    awaiting.sort(byEventDate);
-    const overdueCents = overdue.reduce((t, e) => t + (snapshots.get(e.invoice!.id)?.balanceCents ?? 0), 0);
-    return { submissions, overdue, awaiting, overdueCents };
-  }, [allQuotes, invoiceByQuote, snapshots]);
+  const attention = useMemo(
+    () => classifyAttention(allQuotes || [], invoiceByQuote, snapshots),
+    [allQuotes, invoiceByQuote, snapshots],
+  );
   const counts: Record<AttentionKey, number> = {
     submissions: attention.submissions.length,
     awaiting: attention.awaiting.length,
@@ -723,7 +689,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                               const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, event.event_date);
                               if (!paymentStatus) return null;
                               return (
-                                <Badge variant="outline" className={`text-xs ${paymentStatus.color} border`}>
+                                <Badge variant="outline" className={`text-xs ${noWarmFill(paymentStatus.color)} border`}>
                                   <CreditCard className="h-3 w-3 mr-0.5" />
                                   {/^overdue$/i.test(paymentStatus.label) ? 'Payment Overdue' : paymentStatus.label}
                                 </Badge>
@@ -959,7 +925,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, event.event_date);
                           if (!paymentStatus) return <span className="text-muted-foreground">—</span>;
                           return (
-                            <Badge variant="outline" className={`text-xs ${paymentStatus.color} border`}>
+                            <Badge variant="outline" className={`text-xs ${noWarmFill(paymentStatus.color)} border`}>
                               {paymentStatus.label}
                             </Badge>
                           );

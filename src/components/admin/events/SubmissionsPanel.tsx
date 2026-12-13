@@ -57,7 +57,7 @@ export function SubmissionsPanel({ submissions }: SubmissionsPanelProps) {
   };
 
   const open = (event: QuoteRequest) => navigate(`/admin/event/${event.id}`);
-  const visible = submissions.filter((q: any) => matchesSearch(search, [q.contact_name, q.email, q.phone, q.event_name, q.location, q.event_type]));
+  const visible = submissions.filter((q) => matchesSearch(search, [q.contact_name, q.email, q.phone, q.event_name, q.location, q.event_type]));
 
   return (
     <>

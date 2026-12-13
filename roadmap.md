@@ -17,10 +17,11 @@
 - [ ] Signed-in end-to-end check (send, pay, undo) - needs a live admin session in the preview.
 # Admin design review
 - [x] Phase 1: tablet fix - events and submissions show cards below 1024px (two-up from 768px) and a table from 1024px that never scrolls sideways; top bar fits at 1024px; cream/amber tinted fills removed across admin; unused event pop-up removed.
-- [ ] Phase 2: replace the stacked banners (New Submissions, Past-Due, Awaiting Deposit, tip box) with one compact status row so the first event sits above the fold on phones.
-- [ ] Phase 3: bottom bar down to Events, Billing, Staff, More; move Sign Out away from the thumb zone.
+- [x] Phase 2: one status row (New submissions, Awaiting deposit, Past due) replaces the stacked banners and the tip box; lists open on tap; first event is above the fold on phones.
+- [x] Phase 3: bottom bar is Events, Billing, Staff, More; Reports, Settings, Guide and Sign out sit under More.
 - [ ] Table density: five two-line columns and fewer coloured badges (status dots for stable states).
 - [ ] Touch targets of 44px for table actions on touch laptops and landscape tablets.
 - [ ] Check Billing, Reports and Settings screens at tablet widths (not reviewed in Phase 1).
 - [ ] Top bar wordmark typography and the sign-in screen restyle.
-- [ ] Signed-in check of the admin screens with real data - Phase 1 was checked with sample data because a live admin session is not available in the test environment.
+- [ ] Move the per-screen tips ("Show tips") into the Help button so no tip line sits above the status row.
+- [ ] Signed-in check of the admin screens with real data - Phases 1 to 3 were checked with sample data because a live admin session is not available in the test environment.
