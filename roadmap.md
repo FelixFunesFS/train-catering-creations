@@ -26,7 +26,9 @@
 - [x] Awaiting deposit and Past due lists use one main action plus More and fit phone widths; Clear filters added.
 - [x] Past events moved into the filters (Include past events; Timeframe in the phone sheet); phone view switch in words, list count, one total per card.
 - [ ] Carry the one-main-action-plus-More pattern and dot pills to Billing.
-- [ ] Case-study walkthrough videos (quote request to automatic invoice) - waiting on the owner's choice of format.
+- [x] Chef hat replaced by a labelled Ask assistant button, also under More on phones.
+- [x] Case-study clips with real events: Events on desktop, Events on phone, customer estimate and payment plan (saved in Files, Portfolio clips).
+- [ ] Case-study clip of the price suggestion and approve-to-invoice steps - needs a signed-in admin session, which the test environment cannot get on this backend; the owner records it or supplies a recording.
 - [ ] Check Billing, Reports and Settings screens at tablet widths (not reviewed in Phase 1).
 - [ ] Top bar wordmark typography and the sign-in screen restyle.
 - [ ] Move the per-screen tips ("Show tips") into the Help button so no tip line sits above the status row.
