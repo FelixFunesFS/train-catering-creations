@@ -17,7 +17,7 @@ export const viewHelpTips: Record<string, HelpTip[]> = {
     { text: "Fully paid past events are hidden until you turn on “Include past events” in the filters; searching always looks through them. Use List, Week or Month to see your schedule." },
     { text: "Each event shows one main button: Approve while the customer is deciding, then Take payment, otherwise Log contact. Everything else (send a reminder, call, email, open the event) is under More, the three dots." },
     { text: "Phone customer or repeat client? Tap “+ New Event” and search their name, phone or email to autofill." },
-    { text: "Stuck? Tap Assistant at the top to ask a question or send a request to the developer." },
+    { text: "Stuck? Tap Ask assistant at the top to ask a question or send a request to the developer." },
   ],
   billing: [
     { text: "Filter by status to find payment-due, partially paid or overdue invoices. Quotes that are not yet approved are not listed as owing money." },
@@ -154,6 +154,6 @@ export const troubleshootingFAQ: FAQItem[] = [
   },
   {
     question: "Something is broken or I need a new feature?",
-    answer: "Tap Assistant at the top, then “Send to Developer”. Your note and the conversation are emailed to envision@mkqconsulting.com.",
+    answer: "Tap Ask assistant at the top, then “Send to Developer”. Your note and the conversation are emailed to envision@mkqconsulting.com.",
   },
 ];

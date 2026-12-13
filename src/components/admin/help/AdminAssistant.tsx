@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import { ChefHat, Send, Mail, Loader2, RotateCcw } from 'lucide-react';
+import { MessagesSquare, Send, Mail, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
@@ -19,6 +19,10 @@ const SUGGESTIONS = [
   'How do I record a WaveApp payment?',
   'How do I add a repeat customer?',
 ];
+
+/** Lets other parts of the admin frame (the phone More sheet) open the assistant. */
+export const OPEN_ASSISTANT_EVENT = 'admin-assistant:open';
+export const openAdminAssistant = () => window.dispatchEvent(new Event(OPEN_ASSISTANT_EVENT));
 
 async function authHeaders() {
   const { data } = await supabase.auth.getSession();
@@ -38,6 +42,11 @@ export function AdminAssistant() {
   useEffect(() => {
     sessionStorage.setItem('adminAssistant.messages', JSON.stringify(messages.slice(-30)));
   }, [messages]);
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, onOpen);
+  }, []);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [escalating, setEscalating] = useState(false);
@@ -124,9 +133,9 @@ export function AdminAssistant() {
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} className="gap-2 h-10" aria-label="Open admin assistant">
-        <ChefHat className="h-4 w-4" />
-        <span className="hidden sm:inline lg:hidden min-[1200px]:inline">Assistant</span>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-10 gap-2" aria-haspopup="dialog" title="Ask how to do something, or send a request to the developer">
+        <MessagesSquare className="h-4 w-4" aria-hidden="true" />
+        <span>Ask<span className="max-[379px]:sr-only"> assistant</span></span>
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
@@ -139,13 +148,13 @@ export function AdminAssistant() {
         >
           <SheetHeader className="px-4 py-3 border-b text-left space-y-0.5">
             <SheetTitle className="flex items-center gap-2 text-base">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <ChefHat className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-foreground">
+                <MessagesSquare className="h-4 w-4" aria-hidden="true" />
               </span>
-              Admin Assistant
+              Ask the assistant
             </SheetTitle>
             <SheetDescription className="text-xs">
-              Ask how to do anything. Need a change? Send it to the developer.
+              How-to answers for this dashboard. Need a change? Send it to the developer. For prices, use Suggest Pricing inside an estimate.
             </SheetDescription>
           </SheetHeader>
 

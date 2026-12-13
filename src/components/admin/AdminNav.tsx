@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, CreditCard, Settings, LogOut, Users, BarChart3, BookOpen, MoreHorizontal, ChevronRight, type LucideIcon } from 'lucide-react';
+import { Calendar, CreditCard, Settings, LogOut, Users, BarChart3, BookOpen, MoreHorizontal, ChevronRight, MessagesSquare, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { openAdminAssistant } from './help/AdminAssistant';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 interface NavItem {
@@ -29,10 +30,12 @@ const STAFF_ITEMS: NavItem[] = [{ icon: Users, label: 'Schedule', to: '/staff', 
 function useAdminNav() {
   const { pathname, search } = useLocation();
   const { userRole, user, signOut } = useAuth();
+  /** The assistant is mounted on admin pages only, not on the staff schedule. */
+  const hasAssistant = userRole !== 'staff' && pathname !== '/staff';
   const view = new URLSearchParams(search).get('view') || 'events';
   const isStaff = userRole === 'staff';
   const isActive = (item: NavItem) => (item.view ? pathname === '/admin' && view === item.view : pathname === item.path);
-  return { items: isStaff ? STAFF_ITEMS : ADMIN_ITEMS, isStaff, isActive, user, signOut };
+  return { items: isStaff ? STAFF_ITEMS : ADMIN_ITEMS, isStaff, isActive, user, signOut, hasAssistant };
 }
 
 /** Section links in the top bar, 1024px and up. */
@@ -65,7 +68,7 @@ const tabClass = 'flex min-h-[56px] min-w-0 flex-col items-center justify-center
 
 /** Bottom bar below 1024px: the main sections plus More, which holds the rest and Sign out. */
 export function AdminBottomNav() {
-  const { items, isStaff, isActive, user, signOut } = useAdminNav();
+  const { items, isStaff, isActive, user, signOut, hasAssistant } = useAdminNav();
   const [open, setOpen] = useState(false);
   const primary = items.filter((item) => item.primary);
   const more = isStaff ? [] : [...items.filter((item) => !item.primary), GUIDE_ITEM];
@@ -131,6 +134,20 @@ export function AdminBottomNav() {
                   );
                 })}
               </ul>
+            )}
+            {hasAssistant && (
+              <button
+                type="button"
+                onClick={() => { setOpen(false); openAdminAssistant(); }}
+                className="flex min-h-[56px] w-full items-center gap-3 border-b px-1 text-left text-sm"
+              >
+                <MessagesSquare className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                <span className="flex-1">
+                  <span className="block">Ask the assistant</span>
+                  <span className="block text-xs text-muted-foreground">How-to answers, or send a request to the developer</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              </button>
             )}
             <button
               type="button"
