@@ -125,7 +125,7 @@ export function PaymentCard({
   // Fully paid state
   if (remaining <= 0) {
     return (
-      <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm">
+      <Card className="border-border">
         <CardContent className="pt-6 space-y-4">
           <div className="text-center space-y-2">
             <PartyPopper className="h-10 w-10 text-emerald-600 mx-auto" />
@@ -138,7 +138,7 @@ export function PaymentCard({
           </div>
           
           {/* Show payment history */}
-          <div className="pt-4 border-t border-emerald-200 dark:border-emerald-800">
+          <div className="pt-4 border-t border-border">
             <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 mb-2">Payment Summary</p>
             <div className="space-y-2">
               {milestones.map((milestone, index) => (
