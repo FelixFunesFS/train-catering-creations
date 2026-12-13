@@ -1096,3 +1096,12 @@ body.admin-flat,
 body.admin-flat > #root {
   overflow-x: clip;
 }
+
+/* Customer estimate page: shares the flat, calm rules above (body carries both classes) and swaps the slate for the business card's midnight navy. */
+.portal-folio {
+  --primary: 222 47% 14%;
+  --primary-light: 222 25% 34%;
+  --primary-dark: 222 57% 9%;
+  --primary-glow: 222 47% 14%;
+  --ring: 222 30% 32%;
+}

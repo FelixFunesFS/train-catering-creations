@@ -103,20 +103,23 @@ const AppContent = () => {
   const isEventMenuEdit = /^\/admin\/event\/[^/]+\/menu$/.test(location.pathname);
   const isEstimatePrint = /^\/admin\/estimate-print\/[^/]+$/.test(location.pathname);
   const isPortfolioRoute = location.pathname === '/portfolio' || location.pathname === '/card';
-  // Customer token/portal views are transactional: keep only their own compact red footer
+  // Customer token/portal views are transactional: keep only their own quiet footer
   const isCustomerPortalRoute =
     location.pathname === '/estimate' ||
     location.pathname === '/customer-portal' ||
     location.pathname.startsWith('/customer/') ||
     location.pathname.startsWith('/estimate-preview/') ||
     location.pathname.startsWith('/invoice/public/');
+  // The customer's estimate page shares the calm, flat surface rules and adds its own navy accent.
+  const isEstimateFolio = location.pathname === '/estimate';
   // Admin and staff screens are flat: the class sits on <body> so dialogs, sheets and menus rendered outside the page match.
   useEffect(() => {
-    document.body.classList.toggle('admin-flat', isAdminRoute && !isEstimatePrint);
-  }, [isAdminRoute, isEstimatePrint]);
+    document.body.classList.toggle('admin-flat', (isAdminRoute && !isEstimatePrint) || isEstimateFolio);
+    document.body.classList.toggle('portal-folio', isEstimateFolio);
+  }, [isAdminRoute, isEstimatePrint, isEstimateFolio]);
   const hideChrome = isAdminRoute || isEventFullView || isEventMenuEdit || isEstimatePrint || isQuoteWizardRoute || isPortfolioRoute;
 
-  const showMobileActionBar = isMobile && !isAdminRoute && !isQuoteWizardRoute && !isPortfolioRoute;
+  const showMobileActionBar = isMobile && !isAdminRoute && !isQuoteWizardRoute && !isPortfolioRoute && !isEstimateFolio;
   
   return <div className="min-h-screen bg-background font-clean flex flex-col transition-colors duration-300 py-0 my-0">
       {!hideChrome && <Header />}

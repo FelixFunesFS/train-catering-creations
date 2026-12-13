@@ -14,22 +14,17 @@ import { getDocumentLabel } from '@/utils/documentLabel';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { useEstimateAccess } from '@/hooks/useEstimateAccess';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { EstimateLineItems } from './EstimateLineItems';
-import { MenuActionsPanel } from './MenuActionsPanel';
 import { CustomerActions, DownloadPdfButton } from './CustomerActions';
 import { ChangeRequestModal } from './ChangeRequestModal';
 import { PaymentCard } from './PaymentCard';
-import { CustomerDetailsSidebar } from './CustomerDetailsSidebar';
+import { EventOverview } from './EventOverview';
+import { StatusPill, toneFromClasses } from '@/components/admin/events/StatusPill';
 import { StandardTermsAndConditions } from '@/components/shared/StandardTermsAndConditions';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Loader2, Calendar, MapPin, Users, AlertCircle, FileText, ChevronDown, PenLine, MessageSquare, Info, Shield, CreditCard, HelpCircle } from 'lucide-react';
-import { formatDate, formatTime, formatServiceType } from '@/utils/formatters';
+import { Loader2, AlertCircle, ChevronDown } from 'lucide-react';
+import { formatDate, formatCurrency } from '@/utils/formatters';
 import { calculatePaymentProgress, type Milestone } from '@/utils/paymentFormatters';
-import { isMilitaryEvent } from '@/utils/eventTypeUtils';
 import { getEstimateStatus, getPaymentStatus, getNextUnpaidMilestone } from '@/utils/statusHelpers';
 
 export function CustomerEstimateView() {
@@ -40,7 +35,7 @@ export function CustomerEstimateView() {
   const [showChangeModal, setShowChangeModal] = useState(false);
   const [autoActionTriggered, setAutoActionTriggered] = useState(false);
   const [shouldAutoApprove, setShouldAutoApprove] = useState(false);
-  const isMobile = useIsMobile();
+  const [termsOpen, setTermsOpen] = useState(false);
 
   // Prevent mobile "action=approve" links from re-triggering in reload/remount scenarios
   const autoApproveLockKey = useMemo(() => {
@@ -101,7 +96,7 @@ export function CustomerEstimateView() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           <p className="text-muted-foreground">Loading your estimate...</p>
         </div>
       </div>
@@ -111,31 +106,31 @@ export function CustomerEstimateView() {
   if (error || !estimateData) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardContent className="pt-6 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Unable to Load Estimate</h2>
-            <p className="text-muted-foreground mb-4">
-              {error === 'invalid_token'
-                ? 'This link is invalid or has expired. Please contact us for a new link.'
-                : 'We encountered an error loading your estimate. Please try again.'}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Need help? Call us at{' '}
-              <a href="tel:+18439700265" className="text-primary hover:underline">
-                (843) 970-0265
-              </a>
-            </p>
-          </CardContent>
-        </Card>
+        <div className="max-w-md w-full rounded-lg border border-border bg-card p-6 text-center">
+          <AlertCircle className="h-10 w-10 text-destructive mx-auto mb-4" />
+          <h1 className="font-elegant text-xl mb-2">We couldn't open your estimate</h1>
+          <p className="text-muted-foreground mb-4">
+            {error === 'invalid_token'
+              ? 'This link is invalid or has expired. Please contact us for a new link.'
+              : 'Something went wrong while loading your estimate. Please try again.'}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            We're happy to help: call{' '}
+            <a href="tel:+18439700265" className="text-foreground underline underline-offset-4">(843) 970-0265</a>
+          </p>
+        </div>
       </div>
     );
   }
 
   const { invoice, quote, lineItems, milestones } = estimateData;
+  const isActionable = ['sent', 'viewed'].includes(invoice.workflow_status);
   const showPaymentFirst = ['approved', 'paid', 'partially_paid', 'payment_pending'].includes(invoice.workflow_status);
+  const docTitle = getDocumentLabel(invoice.workflow_status).title.replace(/\s*\(.*\)\s*$/, '');
+  const firstName = (quote.contact_name || '').trim().split(/\s+/)[0];
+  const dualEntree =
+    (quote as any)?.both_proteins_available && Array.isArray((quote as any)?.proteins) && (quote as any).proteins.length >= 2;
 
-  // Calculate status badges
   const estimateStatus = getEstimateStatus(invoice.workflow_status);
   const nextMilestone = getNextUnpaidMilestone(
     (milestones || []).map(m => ({
@@ -146,245 +141,81 @@ export function CustomerEstimateView() {
   );
   const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, (quote as any)?.event_date);
 
-  // Shared header component
-  const HeaderSection = () => (
-    <div className="text-center space-y-2">
-      <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-foreground text-balance leading-tight">
-        Your {getDocumentLabel(invoice.workflow_status).title.replace(/\s*\(.*\)\s*$/, '')}
-      </h1>
-      {/* Status Badges */}
-      <div className="flex flex-wrap justify-center gap-2 pt-2">
-        <Badge variant="outline" className={`${estimateStatus.color} border`}>
-          <FileText className="h-3 w-3 mr-1" />
-          {estimateStatus.label}
-        </Badge>
-        {paymentStatus && paymentStatus.showBadge && (
-          <Badge variant="outline" className={`${paymentStatus.color} border`}>
-            <CreditCard className="h-3 w-3 mr-1" />
-            {paymentStatus.label}
-          </Badge>
-        )}
-      </div>
-    </div>
+  const openTerms = () => {
+    setTermsOpen(true);
+    requestAnimationFrame(() => document.getElementById('terms')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const actionProps = {
+    invoiceId: invoice.id,
+    customerEmail: quote.email,
+    status: invoice.workflow_status,
+    quoteRequestId: invoice.quote_request_id,
+    amountPaid,
+    onStatusChange: refetch,
+    accessToken: token,
+    invoiceNumber: invoice.invoice_number,
+  };
+  const termsLine = (
+    <p className="text-xs text-muted-foreground">
+      By approving you agree to our{' '}
+      <button type="button" onClick={openTerms} className="underline underline-offset-2 text-foreground">Terms & Conditions</button>.
+      {' '}No payment is taken when you approve.
+    </p>
   );
+  const sectionTitle = 'font-elegant text-xl sm:text-2xl text-foreground';
 
-  // Main content panel (right side on desktop, full on mobile)
-  const MainContent = () => (
-    <div className="space-y-6">
-      {/* Payment-first after approval */}
-      {showPaymentFirst && (
-        <div id="payment">
-          <PaymentCard
-            invoiceId={invoice.id}
-            totalAmount={invoice.total_amount}
-            milestones={(milestones || []) as Milestone[]}
-            workflowStatus={invoice.workflow_status}
-            customerEmail={quote.email}
-            accessToken={token}
-            totalPaidFromTransactions={estimateData.totalPaid}
-            payments={estimateData.payments}
-          />
-        </div>
-      )}
-
-      {/* Line Items Card */}
-      <Card className="border-primary/20 shadow-md">
-        <CardHeader className="pb-2 sm:pb-2">
-          <CardTitle className="text-lg">Your Menu & Pricing</CardTitle>
-        </CardHeader>
-        <CardContent className="sm:pt-0">
-          {(quote as any)?.both_proteins_available && Array.isArray((quote as any)?.proteins) && (quote as any).proteins.length >= 2 && (
-            <div className="mb-4 rounded-md border border-primary/40 bg-primary/5 p-3 text-sm font-semibold text-primary">
-              ⭐ Dual Entrée: Both meats served to each guest (2 servings per guest)
-            </div>
-          )}
-          <EstimateLineItems
-            lineItems={lineItems}
-            subtotal={invoice.subtotal}
-            taxAmount={invoice.tax_amount || 0}
-            total={invoice.total_amount}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Schedule-first before approval */}
-      {!showPaymentFirst && (
-        <div id="payment">
-          <PaymentCard
-            invoiceId={invoice.id}
-            totalAmount={invoice.total_amount}
-            milestones={(milestones || []) as Milestone[]}
-            workflowStatus={invoice.workflow_status}
-            customerEmail={quote.email}
-            accessToken={token}
-            totalPaidFromTransactions={estimateData.totalPaid}
-            payments={estimateData.payments}
-          />
-        </div>
-      )}
-
-      {/* Customer Notes from Caterer */}
-      {invoice.notes && (
-        <Card className="border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2 text-amber-700 dark:text-amber-400">
-              <MessageSquare className="h-4 w-4" />
-              Notes from Soul Train's
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-amber-800 dark:text-amber-300">{invoice.notes}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Actions Card */}
-      <Card className="border-border/60 shadow-sm">
-        <CardContent className="pt-6 space-y-4">
-          {['sent', 'viewed'].includes(invoice.workflow_status) && (
-            <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg border border-border/50">
-              <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-              <p className="text-sm text-muted-foreground">
-                By approving this estimate, you agree to our <strong>Terms & Conditions</strong>.
-              </p>
-            </div>
-          )}
-          
-          <CustomerActions
-            invoiceId={invoice.id}
-            customerEmail={quote.email}
-            status={invoice.workflow_status}
-            quoteRequestId={invoice.quote_request_id}
-            amountPaid={amountPaid}
-            onStatusChange={refetch}
-            autoApprove={shouldAutoApprove}
-            accessToken={token}
-            invoiceNumber={invoice.invoice_number}
-          />
-        </CardContent>
-      </Card>
-    </div>
-  );
-
-  // Change Request Modal
-  const ChangeModal = () => (
-    <ChangeRequestModal
-      open={showChangeModal}
-      onOpenChange={setShowChangeModal}
-      invoiceId={invoice.id}
-      customerEmail={quote.email}
-      accessToken={token}
-      onSuccess={() => {
-        refetch();
-        setShowChangeModal(false);
-      }}
-    />
-  );
-
-  // Single support block (phone + email live here only)
-  const HelpCard = () => (
-    <Card className="border-border/60 bg-muted/30 shadow-sm">
-      <CardContent className="pt-4">
-        <div className="flex items-center gap-2 mb-2">
-          <HelpCircle className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium">Need Help?</span>
-        </div>
-        <div className="space-y-1 text-sm text-muted-foreground">
-          <p>
-            Call:{' '}
-            <a href="tel:+18439700265" className="text-primary hover:underline">(843) 970-0265</a>
-          </p>
-          <p>
-            Email:{' '}
-            <a href="mailto:soultrainseatery@gmail.com" className="text-primary hover:underline break-all">soultrainseatery@gmail.com</a>
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  // Branded red copyright & legal bar
-  const FooterSection = () => (
-    <footer className="bg-gradient-to-r from-primary to-primary-dark py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-primary-foreground">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-center">
-        <p>© {new Date().getFullYear()} Soul Train's Eatery. All rights reserved.</p>
-        <nav className="flex items-center gap-3">
-          <a href="/privacy-policy" className="hover:text-primary-foreground/80">Privacy Policy</a>
-          <span className="text-primary-foreground/60">|</span>
-          <a href="/terms-conditions" className="hover:text-primary-foreground/80">Terms & Conditions</a>
-        </nav>
-      </div>
-    </footer>
-  );
-
-  // MOBILE LAYOUT (unchanged)
-  if (isMobile) {
-    return (
-      <div className="min-h-screen bg-muted/30 flex flex-col">
-        <div className="flex-1 w-full max-w-3xl mx-auto space-y-6 py-8 px-4">
-          <HeaderSection />
-
-          {/* Event & Contact Overview — same consolidated card as desktop */}
-          <CustomerDetailsSidebar quote={quote} hideTermsAndHelp={true} />
-
-          <MainContent />
-
-          <ChangeModal />
-
-          {/* Terms & Conditions */}
-          <Collapsible>
-            <Card className="border-border/60 shadow-sm">
-              <CollapsibleTrigger className="w-full">
-                <CardHeader className="flex flex-row items-center justify-between py-4">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <PenLine className="h-4 w-4 text-primary" />
-                    Terms & Conditions
-                  </CardTitle>
-                  <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200" />
-                </CardHeader>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <CardContent className="pt-0 sm:pt-0">
-                  <StandardTermsAndConditions 
-                    eventType={quote.compliance_level === 'government' ? 'government' : 'standard'} 
-                    variant="compact" 
-                  />
-                </CardContent>
-              </CollapsibleContent>
-            </Card>
-          </Collapsible>
-
-          <HelpCard />
-        </div>
-        <FooterSection />
-      </div>
-    );
-  }
-
-  // DESKTOP / TABLET: document column + sticky action sidebar
+  // One layout for every screen: a single column on phones and tablets, summary panels beside the menu from lg.
+  // Below lg the two columns dissolve (`contents`) and `order-*` sets the reading order.
   return (
-    <div className="min-h-screen bg-muted/30 flex flex-col">
-      <div className="py-6 px-4 border-b bg-background">
-        <HeaderSection />
-      </div>
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="bg-navy-dark text-navy-foreground">
+        <div className="mx-auto w-full max-w-6xl px-4 lg:px-8 py-8 sm:py-10">
+          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] text-gold">
+            Soul Train's Eatery <span aria-hidden="true">·</span> Charleston's Lowcountry
+          </p>
+          <h1 className="mt-4 font-elegant text-3xl sm:text-4xl leading-tight text-balance">
+            {firstName ? `Prepared for ${quote.contact_name}` : `Your ${docTitle}`}
+          </h1>
+          <p className="mt-2 text-base sm:text-lg text-navy-foreground/85 text-pretty">
+            {quote.event_name} <span aria-hidden="true">·</span> {formatDate(quote.event_date)}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <StatusPill tone={toneFromClasses(estimateStatus.color)}>{docTitle} {estimateStatus.label.toLowerCase()}</StatusPill>
+            {paymentStatus?.showBadge && (
+              <StatusPill tone={toneFromClasses(paymentStatus.color)}>{paymentStatus.label}</StatusPill>
+            )}
+            {invoice.invoice_number && (
+              <span className="text-xs text-navy-foreground/70 tabular-nums">No. {invoice.invoice_number}</span>
+            )}
+          </div>
+          <div className="mt-6 h-px w-16 bg-gold" aria-hidden="true" />
+          <p className="mt-4 max-w-xl text-sm text-navy-foreground/80 text-pretty">
+            {firstName ? `${firstName}, thank` : 'Thank'} you for inviting our family to cook for yours. Everything we've planned for your day is below.
+          </p>
+        </div>
+      </header>
 
-      <div className="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-8 py-6 lg:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
-          {/* Left: sticky booking overview, payment, download, terms, help */}
-          <aside className="space-y-4">
-            <CustomerDetailsSidebar 
-              quote={quote}
-              invoiceId={invoice.id}
-              customerEmail={quote.email}
-              quoteRequestId={invoice.quote_request_id}
-              amountPaid={amountPaid}
-              onStatusChange={refetch}
-              autoApprove={shouldAutoApprove}
-              accessToken={token}
-              invoiceNumber={invoice.invoice_number}
-              hideTermsAndHelp={true}
-            />
-            <div id="payment">
+      <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:py-10 ${isActionable ? 'max-lg:pb-48' : ''}`}>
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-10 lg:items-start">
+          <aside className="max-lg:contents lg:space-y-6">
+            {/* Decision bar: stays within thumb reach on phones and tablets, sits at the top of the summary column from lg */}
+            {isActionable && (
+              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-5">
+                <div className="mx-auto flex w-full max-w-xl items-baseline justify-between gap-3">
+                  <span className="text-sm text-muted-foreground">Estimate total</span>
+                  <span className="text-lg font-semibold tabular-nums text-foreground">{formatCurrency(invoice.total_amount)}</span>
+                </div>
+                <div className="mx-auto w-full max-w-xl space-y-2">
+                  <CustomerActions {...actionProps} autoApprove={shouldAutoApprove} layout="bar" />
+                  {termsLine}
+                </div>
+              </div>
+            )}
+
+            <EventOverview quote={quote} className="max-lg:order-1" />
+
+            <div id="payment" className={`scroll-mt-4 ${showPaymentFirst ? 'max-lg:order-2' : 'max-lg:order-4'}`}>
               <PaymentCard
                 invoiceId={invoice.id}
                 totalAmount={invoice.total_amount}
@@ -393,64 +224,100 @@ export function CustomerEstimateView() {
                 customerEmail={quote.email}
                 accessToken={token}
                 totalPaidFromTransactions={estimateData.totalPaid}
-            payments={estimateData.payments}
+                payments={estimateData.payments}
               />
             </div>
-            <DownloadPdfButton 
-              invoiceId={invoice.id}
-              invoiceNumber={invoice.invoice_number}
-              accessToken={token}
-              status={invoice.workflow_status}
-            />
-            <HelpCard />
+
+            <div className="max-lg:order-8">
+              <DownloadPdfButton
+                invoiceId={invoice.id}
+                invoiceNumber={invoice.invoice_number}
+                accessToken={token}
+                status={invoice.workflow_status}
+              />
+            </div>
+
+            <section aria-labelledby="portal-help" className="max-lg:order-9 text-sm text-muted-foreground">
+              <h2 id="portal-help" className="font-medium text-foreground">Questions? We're a call away.</h2>
+              <p className="mt-1">
+                <a href="tel:+18439700265" className="text-foreground underline underline-offset-4">(843) 970-0265</a>
+                <span aria-hidden="true"> · </span>
+                <a href="mailto:soultrainseatery@gmail.com" className="text-foreground underline underline-offset-4 break-all">soultrainseatery@gmail.com</a>
+              </p>
+            </section>
           </aside>
 
-          {/* Right: menu & pricing showcase */}
-          <div className="space-y-6 min-w-0">
-            <MenuActionsPanel
-              lineItems={lineItems}
-              subtotal={invoice.subtotal}
-              taxAmount={invoice.tax_amount || 0}
-              total={invoice.total_amount}
-              notes={invoice.notes}
-              invoiceId={invoice.id}
-              customerEmail={quote.email}
-              workflowStatus={invoice.workflow_status}
-              quoteRequestId={invoice.quote_request_id}
-              amountPaid={amountPaid}
-              onStatusChange={refetch}
-              autoApprove={shouldAutoApprove}
-              accessToken={token}
-              invoiceNumber={invoice.invoice_number}
-            />
-            {/* Terms & Conditions — directly after the approval card */}
-            <Collapsible defaultOpen={false}>
-              <Card className="border-border/60 shadow-sm">
-                <CollapsibleTrigger className="w-full">
-                  <CardHeader className="flex flex-row items-center justify-between py-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <PenLine className="h-4 w-4 text-primary" />
-                      Terms & Conditions
-                    </CardTitle>
-                    <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200" />
-                  </CardHeader>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <CardContent className="pt-0 sm:pt-0">
-                    <StandardTermsAndConditions 
-                      eventType={quote.compliance_level === 'government' ? 'government' : 'standard'} 
-                      variant="compact" 
-                    />
-                  </CardContent>
-                </CollapsibleContent>
-              </Card>
+          <div className="max-lg:contents lg:space-y-10 min-w-0">
+            <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0">
+              <h2 id="portal-menu" className={sectionTitle}>Your menu</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Cooked fresh for {quote.guest_count} guests, the way we'd serve our own family.
+              </p>
+              {dualEntree && (
+                <p className="mt-4 border-l-2 border-gold pl-3 text-sm text-foreground">
+                  <span className="font-medium">Dual entrée.</span> Both meats are served to every guest, two servings each.
+                </p>
+              )}
+              <div className="mt-4">
+                <EstimateLineItems
+                  lineItems={lineItems}
+                  subtotal={invoice.subtotal}
+                  taxAmount={invoice.tax_amount || 0}
+                  total={invoice.total_amount}
+                />
+              </div>
+            </section>
+
+            {invoice.notes && (
+              <section aria-labelledby="portal-notes" className="max-lg:order-5 border-t border-border pt-6">
+                <h2 id="portal-notes" className={sectionTitle}>A note from Soul Train's</h2>
+                <p className="mt-3 border-l-2 border-gold pl-4 text-sm leading-relaxed text-foreground whitespace-pre-line">{invoice.notes}</p>
+              </section>
+            )}
+
+            {/* After the menu: the decision again on wide screens, or the approved state and change requests */}
+            <div className={`max-lg:order-6 border-t border-border pt-6 space-y-3 empty:hidden ${isActionable ? 'hidden lg:block' : ''}`}>
+              <CustomerActions {...actionProps} />
+              {isActionable && termsLine}
+            </div>
+
+            <Collapsible open={termsOpen} onOpenChange={setTermsOpen} id="terms" className="max-lg:order-7 scroll-mt-4 border-y border-border">
+              <CollapsibleTrigger className="group flex min-h-[48px] w-full items-center justify-between gap-3 py-3 text-left">
+                <span className="font-medium text-foreground">Terms & Conditions</span>
+                <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden="true" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pb-4">
+                <StandardTermsAndConditions
+                  eventType={quote.compliance_level === 'government' ? 'government' : 'standard'}
+                  variant="compact"
+                />
+              </CollapsibleContent>
             </Collapsible>
           </div>
         </div>
       </div>
 
-      <ChangeModal />
-      <FooterSection />
+      <ChangeRequestModal
+        open={showChangeModal}
+        onOpenChange={setShowChangeModal}
+        invoiceId={invoice.id}
+        customerEmail={quote.email}
+        accessToken={token}
+        onSuccess={() => {
+          refetch();
+          setShowChangeModal(false);
+        }}
+      />
+
+      <footer className={`bg-navy-dark text-navy-foreground/75 py-5 ${isActionable ? '' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>
+        <div className="mx-auto max-w-6xl px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-center">
+          <p>© {new Date().getFullYear()} Soul Train's Eatery. Family-run in Charleston's Lowcountry.</p>
+          <nav className="flex items-center gap-4">
+            <a href="/privacy-policy" className="underline-offset-4 hover:underline">Privacy Policy</a>
+            <a href="/terms-conditions" className="underline-offset-4 hover:underline">Terms & Conditions</a>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

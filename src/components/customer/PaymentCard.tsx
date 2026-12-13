@@ -163,7 +163,7 @@ export function PaymentCard({
   }
 
   return (
-    <Card className="border-primary/20 shadow-md">
+    <Card className="border-border">
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2">
           {showPaymentActions ? (
@@ -200,18 +200,18 @@ export function PaymentCard({
         {showPaymentActions && (nextDueEnriched || nextUpcomingEnriched) && (
           <div className="hidden lg:block">
             {nextDueEnriched && getMilestoneStatus(nextDueEnriched).isDue ? (
-              <div className="p-4 bg-gradient-to-r from-amber-50 to-amber-100/50 dark:from-amber-950/40 dark:to-amber-900/20 rounded-lg border-2 border-amber-300 dark:border-amber-700">
+              <div className="p-4 rounded-lg border border-border">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-2">
-                      <span className="inline-block w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
+                    <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <span className="inline-block w-2 h-2 bg-gold-dark rounded-full" />
                       {getMilestoneLabel(nextDueEnriched.milestone_type)} Due Now
                     </p>
-                    <p className="text-2xl font-bold text-amber-900 dark:text-amber-200 mt-1">
+                    <p className="text-2xl font-bold text-foreground tabular-nums mt-1">
                       {formatPaymentCurrency(nextDueEnriched.remainingCents)}
                     </p>
                     {nextDueEnriched.remainingCents < nextDueEnriched.amount_cents && (
-                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {formatPaymentCurrency(nextDueEnriched.appliedCents)} already applied
                       </p>
                     )}
@@ -220,7 +220,7 @@ export function PaymentCard({
                     onClick={() => handlePayMilestone(nextDueEnriched)}
                     disabled={isProcessing}
                     size="lg"
-                    className="shadow-lg"
+                    className="bg-success text-success-foreground hover:bg-success/90"
                   >
                     {isProcessing ? (
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -285,7 +285,7 @@ export function PaymentCard({
         </div>
 
         {/* Milestone Schedule */}
-        <div className="space-y-3">
+        <div className="">
           {enrichedMilestones.map((milestone, index) => {
             const { isPaid, isDue } = getMilestoneStatus(milestone);
             const hasPartialPayment = !isPaid && milestone.appliedCents > 0;
@@ -293,24 +293,18 @@ export function PaymentCard({
             return (
               <div
                 key={milestone.id || index}
-                className={`flex items-center justify-between py-3 px-3 rounded-lg border ${
-                  isPaid
-                    ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800'
-                    : isDue
-                      ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800'
-                      : 'bg-muted/30 border-border/50'
-                }`}
+                className="flex items-center justify-between gap-3 py-3 border-b border-border/60 last:border-0"
               >
                 <div>
                   <p className="font-medium text-foreground flex items-center gap-2">
                     {getMilestoneLabel(milestone.milestone_type)}
                     {isPaid && (
-                      <Badge variant="outline" className="bg-green-100 text-green-700 text-xs">
-                        ✓ Paid
+                      <Badge variant="outline" className="border-success/40 text-success text-xs">
+                        Paid
                       </Badge>
                     )}
                     {isDue && (
-                      <Badge variant="outline" className="bg-amber-100 text-amber-700 text-xs">
+                      <Badge variant="outline" className="border-foreground/30 text-foreground text-xs">
                         Due Now
                       </Badge>
                     )}
@@ -328,7 +322,7 @@ export function PaymentCard({
                 </div>
                 <div className="text-right">
                   {isPaid ? (
-                    <p className="font-semibold text-green-600">
+                    <p className="font-semibold text-success tabular-nums">
                       {formatPaymentCurrency(milestone.amount_cents)}
                     </p>
                   ) : hasPartialPayment ? (
@@ -372,8 +366,8 @@ export function PaymentCard({
                 {/* Scheduled Payment Tab */}
                 <TabsContent value="scheduled" className="space-y-4 mt-4">
                   {nextDueEnriched && getMilestoneStatus(nextDueEnriched).isDue ? (
-                    <div className="p-4 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                      <p className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-2">
+                    <div className="p-4 rounded-lg border border-border">
+                      <p className="text-sm font-medium text-foreground mb-2">
                         Payment Due Now
                       </p>
                       <div className="flex justify-between items-center">

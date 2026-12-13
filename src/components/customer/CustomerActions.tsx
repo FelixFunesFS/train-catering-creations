@@ -15,8 +15,8 @@ interface CustomerActionsProps {
   amountPaid?: number;
   onStatusChange?: () => void;
   autoApprove?: boolean;
-  /** 'stacked' forces vertical layout for narrow containers like sidebars */
-  layout?: 'auto' | 'stacked';
+  /** 'stacked' forces one column; 'bar' is side by side in the phone bottom bar and one column from lg */
+  layout?: 'auto' | 'stacked' | 'bar';
   /** Customer access token for secure edge function calls */
   accessToken?: string;
   /** Invoice number for PDF filename */
@@ -181,9 +181,9 @@ export function CustomerActions({
   if (isAlreadyApproved) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-center gap-2 py-4 px-6 bg-emerald-50 dark:bg-emerald-950/20 rounded-lg border border-emerald-200 dark:border-emerald-800">
-          <CheckCircle className="h-5 w-5 text-emerald-600" />
-          <span className="font-medium text-emerald-700 dark:text-emerald-400">
+        <div className="flex items-center gap-2 rounded-lg border border-border px-4 py-3">
+          <CheckCircle className="h-5 w-5 shrink-0 text-success" />
+          <span className="font-medium text-foreground">
             {amountPaid > 0 ? 'Invoice Confirmed' : 'Estimate Approved'}
           </span>
         </div>
@@ -223,12 +223,12 @@ export function CustomerActions({
     <>
       <div className={cn(
         "grid gap-3",
-        layout === 'stacked' ? "grid-cols-1" : "grid-cols-1 min-[360px]:grid-cols-2"
+        layout === 'stacked' ? "grid-cols-1" : layout === 'bar' ? "grid-cols-[1.35fr_1fr] lg:grid-cols-1" : "grid-cols-1 min-[360px]:grid-cols-2"
       )}>
         <Button
           onClick={handleApprove}
           disabled={isApproving}
-          className={cn(touchBtn, "bg-primary hover:bg-primary/90 shadow-sm")}
+          className={cn(touchBtn, "bg-success text-success-foreground hover:bg-success/90")}
         >
           {isApproving ? (
             <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />

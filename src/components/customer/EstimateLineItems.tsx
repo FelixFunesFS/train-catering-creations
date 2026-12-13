@@ -54,7 +54,7 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
                 {item.title}
               </p>
               {item.description && (
-                <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">
+                <p className="text-sm text-muted-foreground mt-0.5">
                   {item.description}
                 </p>
               )}
@@ -64,7 +64,7 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
                 </p>
               )}
             </div>
-            <p className="font-medium text-foreground whitespace-nowrap">
+            <p className="font-medium text-foreground whitespace-nowrap tabular-nums">
               {formatCurrency(item.total_price)}
             </p>
           </div>
@@ -93,7 +93,7 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
         
         <div className="flex justify-between pt-2 border-t border-border">
           <span className="text-lg font-bold text-foreground">Total</span>
-          <span className="text-lg font-bold text-primary">{formatCurrency(total)}</span>
+          <span className="text-lg font-bold text-foreground tabular-nums">{formatCurrency(total)}</span>
         </div>
       </div>
     </div>

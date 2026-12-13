@@ -33,3 +33,4 @@
 - [ ] Top bar wordmark typography and the sign-in screen restyle.
 - [ ] Move the per-screen tips ("Show tips") into the Help button so no tip line sits above the status row.
 - [ ] Signed-in check of the admin screens with real data - Phases 1 to 3 were checked with sample data because a live admin session is not available in the test environment.
+- [x] Customer estimate page: navy document layout, green Approve, decision bar fixed at the bottom on phones. Payment success/cancel pages and the customer clip (3) still show the old look.
