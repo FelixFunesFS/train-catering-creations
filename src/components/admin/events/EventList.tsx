@@ -259,10 +259,12 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
   const [showPast, setShowPast] = useState<boolean>(() => {
     try { return localStorage.getItem('admin.events.showPast') === 'true'; } catch { return false; }
   });
-  const toggleShowPast = () => setShowPast(v => {
-    try { localStorage.setItem('admin.events.showPast', String(!v)); } catch {}
-    return !v;
-  });
+  const setPast = useCallback((v: boolean) => {
+    try { localStorage.setItem('admin.events.showPast', String(v)); } catch {}
+    setShowPast(v);
+  }, []);
+  // A search or a status filter always looks through past events too.
+  const pastForced = !!search || statusFilter !== 'all';
   // What needs attention, shown as one status row above the list.
   const attention = useMemo(
     () => classifyAttention(allQuotes || [], invoiceByQuote, snapshots),
@@ -287,7 +289,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
 
   // Main list: hide past events unless they still owe money. Past-due ones are listed from the status row.
   const { listEvents, hiddenPastCount } = useMemo(() => {
-    if (showPast || search || statusFilter !== 'all') return { listEvents: eventsWithInvoices, hiddenPastCount: 0 };
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const overdueIds = new Set(attention.overdue.map(e => e.id));
     let hidden = 0;
@@ -298,12 +299,13 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
       hidden++;
       return false;
     });
-    return { listEvents: kept, hiddenPastCount: hidden };
-  }, [eventsWithInvoices, attention.overdue, snapshots, showPast, search, statusFilter]);
+    return showPast || pastForced ? { listEvents: eventsWithInvoices, hiddenPastCount: hidden } : { listEvents: kept, hiddenPastCount: hidden };
+  }, [eventsWithInvoices, attention.overdue, snapshots, showPast, pastForced]);
+  const pastFilter = { included: showPast || pastForced, forced: pastForced, count: hiddenPastCount, onChange: setPast };
 
   const [logEvent, setLogEvent] = useState<EventWithInvoice | null>(null);
-  const filtersActive = !!search || statusFilter !== 'all' || serviceTypeFilter !== 'all' || sortBy !== 'date' || sortOrder !== 'asc';
-  const clearFilters = () => { setSearch(''); setStatusFilter('all'); setServiceTypeFilter('all'); setSortBy('date'); setSortOrder('asc'); };
+  const filtersActive = !!search || showPast || statusFilter !== 'all' || serviceTypeFilter !== 'all' || sortBy !== 'date' || sortOrder !== 'asc';
+  const clearFilters = () => { setSearch(''); setPast(false); setStatusFilter('all'); setServiceTypeFilter('all'); setSortBy('date'); setSortOrder('asc'); };
   const daysBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / 86400000);
 
   // Pagination for list view (15 per page)
@@ -487,7 +489,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
         )}
 
         {/* Controls: 2 rows on mobile, 1 row on desktop */}
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-20 -mx-1 px-1 py-2 bg-background/95 backdrop-blur sm:static sm:mx-0 sm:px-0 sm:py-0 sm:bg-transparent sm:backdrop-blur-none">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 sticky top-[calc(env(safe-area-inset-top)+4rem)] z-20 -mx-1 px-1 py-2 bg-background/95 backdrop-blur sm:static sm:mx-0 sm:px-0 sm:py-0 sm:bg-transparent sm:backdrop-blur-none">
           <div className="flex gap-2 flex-1">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -522,17 +524,17 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
           <div className="flex items-center justify-between gap-2">
             <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as ViewMode)}>
               <TabsList className="h-9">
-                <TabsTrigger value="list" className="gap-1.5 px-3" aria-label="List view">
-                  <List className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">List</span>
+                <TabsTrigger value="list" className="gap-1.5 px-3">
+                  <List className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
+                  List
                 </TabsTrigger>
-                <TabsTrigger value="week" className="gap-1.5 px-3" aria-label="Week view">
-                  <CalendarDays className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Week</span>
+                <TabsTrigger value="week" className="gap-1.5 px-3">
+                  <CalendarDays className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
+                  Week
                 </TabsTrigger>
-                <TabsTrigger value="month" className="gap-1.5 px-3" aria-label="Month view">
-                  <CalendarRange className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Month</span>
+                <TabsTrigger value="month" className="gap-1.5 px-3">
+                  <CalendarRange className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
+                  Month
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -547,6 +549,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                   setSortBy={setSortBy}
                   sortOrder={sortOrder}
                   setSortOrder={setSortOrder}
+                  past={pastFilter}
                 />
               </div>
             )}
@@ -582,6 +585,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
               setSortBy={setSortBy}
               sortOrder={sortOrder}
               setSortOrder={setSortOrder}
+              past={pastFilter}
               onClear={filtersActive ? clearFilters : undefined}
             />
           </div>
@@ -590,20 +594,21 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
         {/* Content */}
         <Card className={viewMode === 'list' ? 'max-lg:border-0 max-lg:bg-transparent' : undefined}>
           <CardHeader className={`pb-3 ${viewMode === 'list' ? 'max-lg:px-0 max-lg:pt-0' : ''}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-h-10 items-center justify-between gap-2 sm:min-h-0">
               <CardTitle className="text-lg">
-                {viewMode === 'list' ? (showPast || search || statusFilter !== 'all' ? 'All Events' : 'Upcoming Events') :
+                {viewMode === 'list' ? (showPast || pastForced ? 'All Events' : 'Upcoming Events') :
                  viewMode === 'week' ? 'Week View' : 'Month View'}
+                {viewMode === 'list' && !isLoading && (
+                  <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">{listEvents.length}</span>
+                )}
               </CardTitle>
-              {viewMode === 'list' && !search && statusFilter === 'all' && (showPast || hiddenPastCount > 0) && (
-                <Button variant="outline" size="sm" className="h-10 sm:h-9" onClick={toggleShowPast} aria-expanded={showPast}>
-                  {showPast ? 'Hide past events' : `Show past events (${hiddenPastCount})`}
+              {/* Phones keep the filters in a sheet, so the way back to the full list sits here */}
+              {viewMode === 'list' && filtersActive && (
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="h-10 shrink-0 gap-1 px-2 text-muted-foreground hover:text-foreground sm:hidden">
+                  <X className="h-4 w-4" aria-hidden="true" /> Clear filters
                 </Button>
               )}
             </div>
-            {viewMode === 'list' && !showPast && hiddenPastCount > 0 && !search && statusFilter === 'all' && (
-              <p className="text-xs text-muted-foreground mt-1">Past events that still owe money are listed under Past due at the top.</p>
-            )}
           </CardHeader>
           <CardContent className={`p-3 sm:p-6 ${viewMode === 'list' ? 'max-lg:p-0' : ''}`}>
             {isLoading ? (
@@ -660,12 +665,10 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       </div>
                       
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mb-3">
-                        <span className="inline-flex items-center gap-1 text-foreground"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /><span className="text-muted-foreground">Event Date:</span> <span className="font-medium">{format(parseDateFromLocalString(event.event_date), 'EEE, MMM d, yyyy')}</span></span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-foreground"><CalendarDays className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" /><span className="sr-only">Event date: </span>{format(parseDateFromLocalString(event.event_date), 'EEE, MMM d, yyyy')}</span>
                         <span>{event.guest_count} guests</span>
-                        {invoice?.invoice_number && (
-                          <span className="font-mono text-xs">{invoice.invoice_number}</span>
-                        )}
-                        {invoice && (
+                        {/* The total is already in the estimate or payment summary below; show it here only when neither is */}
+                        {invoice && !isPreApproval(invoice.workflow_status) && !snapshots.get(invoice.id) && (
                           <span className="font-medium text-foreground">
                             {formatCurrency(invoice.total_amount)}
                           </span>
@@ -686,6 +689,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                         </div>
                       )}
                       <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground mb-2">
+                        {invoice?.invoice_number && <span className="font-mono">{invoice.invoice_number}</span>}
                         <span>Submitted: {formatDateTimeShortET(event.created_at!)}</span>
                         {event.updated_at && event.updated_at !== event.created_at && (
                           <span>Edited: {formatDateTimeShortET(event.updated_at)}</span>

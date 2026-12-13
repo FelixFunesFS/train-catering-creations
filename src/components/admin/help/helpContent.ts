@@ -14,7 +14,7 @@ export const viewHelpTips: Record<string, HelpTip[]> = {
     { text: "The list is sorted by event date (soonest first). Use Sort — or the Filters button on phones — to sort by submission date." },
     { text: "Past due only counts approved events that still owe money after a due date or the event date. Unapproved quotes never show as overdue." },
     { text: "Estimates are valid 7 days. If the customer called, texted, or agreed to a payment arrangement, log it (Log Call / Note) so the quote isn't treated as expired. Customer agreed by phone? Tap Approve, or Pay to approve and record the deposit in one step." },
-    { text: "Fully paid past events are tucked away under “Show past events”. Use List, Week or Month to see your schedule." },
+    { text: "Fully paid past events are hidden until you turn on “Include past events” in the filters; searching always looks through them. Use List, Week or Month to see your schedule." },
     { text: "Each event shows one main button: Approve while the customer is deciding, then Take payment, otherwise Log contact. Everything else (send a reminder, call, email, open the event) is under More, the three dots." },
     { text: "Phone customer or repeat client? Tap “+ New Event” and search their name, phone or email to autofill." },
     { text: "Stuck? Tap Assistant at the top to ask a question or send a request to the developer." },

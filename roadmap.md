@@ -24,6 +24,7 @@
 - [x] Flat surfaces across admin and staff: no raised cards, glows or hover lifts.
 - [x] Calm palette: slate buttons, green approve/pay, red only for overdue, failed, cancel and delete; red fills and thick red borders removed.
 - [x] Awaiting deposit and Past due lists use one main action plus More and fit phone widths; Clear filters added.
+- [x] Past events moved into the filters (Include past events; Timeframe in the phone sheet); phone view switch in words, list count, one total per card.
 - [ ] Carry the one-main-action-plus-More pattern and dot pills to Billing.
 - [ ] Case-study walkthrough videos (quote request to automatic invoice) - waiting on the owner's choice of format.
 - [ ] Check Billing, Reports and Settings screens at tablet widths (not reviewed in Phase 1).

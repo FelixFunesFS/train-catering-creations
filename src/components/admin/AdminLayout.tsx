@@ -64,7 +64,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
       <AdminBottomNav />
 
-      <main className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-[env(safe-area-inset-bottom)] overflow-x-hidden">
+      <main className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-[env(safe-area-inset-bottom)] overflow-x-clip">
         {children}
       </main>
     </div>

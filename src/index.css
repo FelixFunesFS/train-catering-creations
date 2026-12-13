@@ -1091,3 +1091,8 @@ html {
   background-color: hsl(var(--muted));
   color: hsl(var(--foreground));
 }
+/* Admin pages clip sideways overflow instead of hiding it: `hidden` turns body and #root into scroll boxes, which stops the top bar and the search row from staying in view. */
+body.admin-flat,
+body.admin-flat > #root {
+  overflow-x: clip;
+}

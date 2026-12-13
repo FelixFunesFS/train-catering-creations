@@ -7,6 +7,14 @@ export type ServiceTypeFilter = 'all' | 'delivery-only' | 'delivery-setup' | 'fu
 export type SortBy = 'submitted' | 'date' | 'name' | 'event' | 'guests' | 'status' | 'payment_status' | 'invoice' | 'total' | 'edited';
 export type SortOrder = 'asc' | 'desc';
 
+/** Whether finished, fully paid events are in the list. `forced` is on while a search or status filter already includes them. */
+export interface PastFilter {
+  included: boolean;
+  forced: boolean;
+  count: number;
+  onChange: (include: boolean) => void;
+}
+
 interface EventFiltersProps {
   statusFilter: StatusFilter;
   setStatusFilter: (value: StatusFilter) => void;
@@ -16,6 +24,7 @@ interface EventFiltersProps {
   setSortBy: (value: SortBy) => void;
   sortOrder: SortOrder;
   setSortOrder: (value: SortOrder) => void;
+  past: PastFilter;
   /** Shown as "Clear filters" only while a search, filter or non-default sort is on. */
   onClear?: () => void;
 }
@@ -44,6 +53,7 @@ export function EventFilters({
   setSortBy,
   sortOrder,
   setSortOrder,
+  past,
   onClear,
 }: EventFiltersProps) {
   const current = `${sortBy}:${sortOrder}`;
@@ -94,6 +104,19 @@ export function EventFilters({
           <SelectItem value="full-service">Full-Service</SelectItem>
         </SelectContent>
       </Select>
+      {(past.included || past.count > 0) && (
+        <Button
+          variant={past.included ? 'default' : 'outline'}
+          size="sm"
+          aria-pressed={past.included}
+          disabled={past.forced}
+          title={past.forced ? 'Past events are always included while you search or filter by status' : undefined}
+          className="h-8 text-xs [@media(pointer:coarse)]:h-10"
+          onClick={() => past.onChange(!past.included)}
+        >
+          Include past events{!past.included && past.count > 0 ? ` (${past.count})` : ''}
+        </Button>
+      )}
       {onClear && (
         <Button variant="ghost" size="sm" onClick={onClear}
           className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:h-10">

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter, DrawerTrigger } from '@/components/ui/drawer';
-import type { StatusFilter, ServiceTypeFilter, SortBy, SortOrder } from './EventFilters';
+import type { StatusFilter, ServiceTypeFilter, SortBy, SortOrder, PastFilter } from './EventFilters';
 
 interface Props {
   statusFilter: StatusFilter;
@@ -13,6 +13,7 @@ interface Props {
   setSortBy: (v: SortBy) => void;
   sortOrder: SortOrder;
   setSortOrder: (v: SortOrder) => void;
+  past: PastFilter;
 }
 
 const sorts = [
@@ -35,9 +36,9 @@ const services: { value: ServiceTypeFilter; label: string }[] = [
   { value: 'full-service', label: 'Full-Service' },
 ];
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({ active, onClick, disabled, children }: { active: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
-    <Button type="button" size="sm" variant={active ? 'default' : 'outline'} aria-pressed={active}
+    <Button type="button" size="sm" variant={active ? 'default' : 'outline'} aria-pressed={active} disabled={disabled}
       className="h-10 min-w-[44px] text-sm" onClick={onClick}>
       {children}
     </Button>
@@ -50,11 +51,13 @@ export function MobileFilterSheet(p: Props) {
   const activeCount =
     (p.statusFilter !== 'all' ? 1 : 0) +
     (p.serviceTypeFilter !== 'all' ? 1 : 0) +
+    (p.past.included && !p.past.forced ? 1 : 0) +
     (current !== 'date:asc' ? 1 : 0);
 
   const reset = () => {
     p.setStatusFilter('all');
     p.setServiceTypeFilter('all');
+    p.past.onChange(false);
     p.setSortBy('date');
     p.setSortOrder('asc');
   };
@@ -88,6 +91,20 @@ export function MobileFilterSheet(p: Props) {
                 }}>{s.label}</Chip>
               ))}
             </div>
+          </section>
+          <section>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Timeframe</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <Chip active={!p.past.included} disabled={p.past.forced} onClick={() => p.past.onChange(false)}>Upcoming only</Chip>
+              <Chip active={p.past.included} disabled={p.past.forced} onClick={() => p.past.onChange(true)}>
+                Include past{!p.past.included && p.past.count > 0 ? ` (${p.past.count})` : ''}
+              </Chip>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {p.past.forced
+                ? 'Past events are always included while you search or filter by status.'
+                : 'Past events that still owe money are always listed under Past due.'}
+            </p>
           </section>
           <section>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Status</h3>
