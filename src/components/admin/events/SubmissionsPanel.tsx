@@ -4,7 +4,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { useUpdateQuoteStatus } from '@/hooks/useQuotes';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
-import { Badge } from '@/components/ui/badge';
+import { StatusPill } from './StatusPill';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Clock, ArrowRight, Users, XCircle } from 'lucide-react';
@@ -12,11 +12,6 @@ import { ListSearchInput, matchesSearch } from '../ListSearchInput';
 import { Database } from '@/integrations/supabase/types';
 
 type QuoteRequest = Database['public']['Tables']['quote_requests']['Row'];
-
-const statusColors: Record<string, string> = {
-  pending: 'text-yellow-700 border-yellow-500/20',
-  under_review: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
-};
 
 function formatStatus(status: string): string {
   return status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -81,9 +76,7 @@ export function SubmissionsPanel({ submissions }: SubmissionsPanelProps) {
                     <p className="font-medium truncate">{event.contact_name}</p>
                     <p className="text-sm text-muted-foreground truncate">{event.event_name}</p>
                   </div>
-                  <Badge variant="outline" className={`shrink-0 ml-2 text-xs ${statusColors[event.workflow_status] || ''}`}>
-                    {formatStatus(event.workflow_status)}
-                  </Badge>
+                  <StatusPill className="shrink-0 ml-2">{formatStatus(event.workflow_status)}</StatusPill>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
                   <Clock className="h-3.5 w-3.5" />
@@ -135,7 +128,7 @@ export function SubmissionsPanel({ submissions }: SubmissionsPanelProps) {
               </TableHeader>
               <TableBody>
                 {visible.map((event) => (
-                  <TableRow key={event.id} className="cursor-pointer hover:bg-muted/50" onClick={() => open(event)}>
+                  <TableRow key={event.id} className="cursor-pointer hover:bg-muted/40" onClick={() => open(event)}>
                     <TableCell className="font-medium text-sm">
                       {formatDistanceToNow(new Date(event.created_at!), { addSuffix: true })}
                     </TableCell>
@@ -149,9 +142,7 @@ export function SubmissionsPanel({ submissions }: SubmissionsPanelProps) {
                     </TableCell>
                     <TableCell className="text-center">{event.guest_count}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={statusColors[event.workflow_status] || ''}>
-                        {formatStatus(event.workflow_status)}
-                      </Badge>
+                      <StatusPill>{formatStatus(event.workflow_status)}</StatusPill>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-1">

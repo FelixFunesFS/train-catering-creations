@@ -232,7 +232,7 @@ export function PaymentList() {
             : null;
 
           return (
-            <Card key={invoice.invoice_id} className="hover:shadow-md transition-shadow">
+            <Card key={invoice.invoice_id} className="hover:bg-muted/40 transition-colors">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>

@@ -51,7 +51,7 @@ function EventCard({ event, onClick }: { event: EventWithInvoice; onClick: () =>
   return (
     <div
       onClick={onClick}
-      className={`p-2 rounded border-l-4 cursor-pointer hover:shadow-md transition-shadow ${
+      className={`p-2 rounded border-l-4 cursor-pointer hover:bg-muted/40 transition-colors ${
         overdue ? 'border-l-destructive bg-destructive/5' : statusColors[event.workflow_status] || 'border-l-gray-300 bg-muted/20'
       }`}
     >

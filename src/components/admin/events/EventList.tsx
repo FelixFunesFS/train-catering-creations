@@ -34,6 +34,8 @@ import { LogContactDialog } from './LogContactDialog';
 import { StickyNote, Inbox } from 'lucide-react';
 import { AttentionBar, AttentionPanel, type AttentionKey } from './AttentionBar';
 import { SubmissionsPanel } from './SubmissionsPanel';
+import { EventRowMenu, type RowAction } from './EventRowMenu';
+import { StatusPill, statusTone, toneFromClasses, type Tone } from './StatusPill';
 import { classifyAttention, owesMoney } from '@/lib/eventAttention';
 import { getProposalStatus, isPreApproval } from '@/utils/proposalStatus';
 import { formatDateTimeShortET } from '@/utils/formatters';
@@ -74,33 +76,6 @@ function useRawInvoices() {
     staleTime: 1000 * 60 * 2,
   });
 }
-
-const eventStatusColors: Record<string, string> = {
-  pending: 'text-yellow-700 border-yellow-500/20',
-  under_review: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
-  estimated: 'bg-purple-500/10 text-purple-700 border-purple-500/20',
-  quoted: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20',
-  approved: 'bg-green-500/10 text-green-700 border-green-500/20',
-  confirmed: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  awaiting_payment: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  paid: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  partially_paid: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  payment_pending: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  completed: 'bg-gray-500/10 text-gray-700 border-gray-500/20',
-  cancelled: 'bg-red-500/10 text-red-700 border-red-500/20',
-};
-
-const estimateStatusColors: Record<string, string> = {
-  draft: 'bg-gray-500/10 text-gray-700 border-gray-500/20',
-  pending_review: 'text-yellow-700 border-yellow-500/20',
-  sent: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
-  viewed: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20',
-  approved: 'bg-green-500/10 text-green-700 border-green-500/20',
-  paid: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  partially_paid: 'bg-teal-500/10 text-teal-700 border-teal-500/20',
-  overdue: 'bg-red-500/10 text-red-700 border-red-500/20',
-  cancelled: 'bg-red-500/10 text-red-700 border-red-500/20',
-};
 
 // Map granular DB statuses to admin-friendly business labels
 const eventStatusLabels: Record<string, string> = {
@@ -157,9 +132,6 @@ type InvoiceForEvent = {
 interface EventWithInvoice extends QuoteRequest {
   invoice: InvoiceForEvent | null;
 }
-
-/** The shared payment badge colours also serve the customer portal; admin shows warnings without a tinted fill. */
-const noWarmFill = (classes: string) => classes.replace(/\bbg-(?:amber|yellow|orange)-\d+\b/g, '').trim();
 
 type ViewMode = 'list' | 'week' | 'month';
 
@@ -351,6 +323,72 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
     e.stopPropagation();
     setReminderDialogEvent(event);
   }, []);
+
+  /** Every action for one event, built once, so the desktop menu and the phone sheet can never disagree. */
+  const rowActions = (event: EventWithInvoice): RowAction[] => {
+    const invoice = event.invoice;
+    const open = getActionDetails(event.workflow_status);
+    return [
+      { key: 'open', label: open.label, icon: open.icon, onSelect: () => navigate(`/admin/event/${event.id}`) },
+      invoice && takePaymentStatuses.includes(invoice.workflow_status) && { key: 'pay', label: 'Take payment', icon: CreditCard, onSelect: () => setPaymentInvoiceId(invoice.id) },
+      invoice && paymentReminderStatuses.includes(invoice.workflow_status) && { key: 'remind', label: 'Send payment reminder', icon: DollarSign, onSelect: () => setReminderDialogEvent(event) },
+      { key: 'log', label: 'Log contact or arrange date', icon: StickyNote, onSelect: () => setLogEvent(event) },
+      event.phone && { key: 'call', label: `Call ${event.phone}`, icon: Phone, onSelect: () => { window.location.href = `tel:${event.phone}`; } },
+      event.email && { key: 'email', label: 'Email customer', icon: Mail, onSelect: () => { window.location.href = `mailto:${event.email}`; } },
+    ].filter(Boolean) as RowAction[];
+  };
+
+  /** The one action shown outside the menu: approve while awaiting approval, then take payment, otherwise log contact. */
+  const renderPrimary = (event: EventWithInvoice, layout: 'row' | 'card') => {
+    const invoice = event.invoice;
+    const row = layout === 'row';
+    const iconSize = 'h-9 w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11';
+    if (invoice && isPreApproval(invoice.workflow_status) && invoice.workflow_status !== 'draft') {
+      return <AdminApproveButton invoiceId={invoice.id} quoteId={event.id} customerName={event.contact_name} className={row ? '!h-9' : '!h-11 w-full justify-center'} />;
+    }
+    const pay = !!invoice && takePaymentStatuses.includes(invoice.workflow_status);
+    const Icon = pay ? CreditCard : StickyNote;
+    const label = pay ? 'Take payment' : 'Log contact';
+    const run = (e: React.MouseEvent) => { e.stopPropagation(); if (pay) setPaymentInvoiceId(invoice!.id); else setLogEvent(event); };
+    if (!row) {
+      return (
+        <Button size="sm" variant={pay ? 'default' : 'outline'} onClick={run}
+          className={`h-11 w-full justify-center gap-1.5 px-3 text-xs font-medium ${pay ? 'bg-success bg-none text-success-foreground hover:bg-success/90' : 'border border-border text-foreground hover:bg-muted hover:text-foreground'}`}>
+          <Icon className="h-4 w-4" /> {label}
+        </Button>
+      );
+    }
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label={`${label} for ${event.contact_name}`} onClick={run} className={`${iconSize} ${pay ? 'text-success' : 'text-muted-foreground'}`}>
+            <Icon className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  /** Booking status shown on a card once an estimate exists. */
+  const invoiceStatus = (event: EventWithInvoice): { label: string; tone: Tone } => {
+    const status = event.invoice!.workflow_status;
+    if (!['overdue', 'payment_pending', 'partially_paid', 'paid'].includes(status)) return { label: formatStatus(status), tone: statusTone(status) };
+    return ['confirmed', 'completed'].includes(event.workflow_status)
+      ? { label: formatStatus(event.workflow_status), tone: statusTone(event.workflow_status) }
+      : { label: 'Approved', tone: 'good' };
+  };
+
+  /** Payment label for one event; before approval (table only) it shows where the estimate stands instead. */
+  const paymentPill = (event: EventWithInvoice, withProposal: boolean): { label: string; tone: Tone; title?: string } | null => {
+    const invoice = event.invoice;
+    if (!invoice) return null;
+    const ps = withProposal ? getProposalStatus(invoice) : null;
+    if (ps) return { label: ps.label, tone: ps.state === 'needs_follow_up' ? 'warn' : 'neutral', title: ps.detail };
+    const next = invoice.payment_milestones ? getNextUnpaidMilestone(invoice.payment_milestones) : null;
+    const status = getPaymentStatus(invoice.workflow_status, next?.milestone_type, next?.due_date, event.event_date);
+    return status ? { label: status.label, tone: toneFromClasses(status.color) } : null;
+  };
 
   if (quotesError) {
     return (
@@ -565,8 +603,8 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
         )}
 
         {/* Content */}
-        <Card>
-          <CardHeader className="pb-3">
+        <Card className={viewMode === 'list' ? 'max-lg:border-0 max-lg:bg-transparent' : undefined}>
+          <CardHeader className={`pb-3 ${viewMode === 'list' ? 'max-lg:px-0 max-lg:pt-0' : ''}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-lg">
                 {viewMode === 'list' ? (showPast || search || statusFilter !== 'all' ? 'All Events' : 'Upcoming Events') :
@@ -582,7 +620,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
               <p className="text-xs text-muted-foreground mt-1">Past events that still owe money are listed under Past due at the top.</p>
             )}
           </CardHeader>
-          <CardContent className="p-3 sm:p-6">
+          <CardContent className={`p-3 sm:p-6 ${viewMode === 'list' ? 'max-lg:p-0' : ''}`}>
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -606,7 +644,6 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
               {/* Phone and tablet (below 1024px): cards, two-up from 768px */}
               <div className="grid gap-3 md:grid-cols-2 lg:hidden">
                 {paginatedEvents.map((event) => {
-                  const { icon: ActionIcon, label: actionLabel } = getActionDetails(event.workflow_status);
                   const invoice = event.invoice;
                   
                   return (
@@ -628,12 +665,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                         </div>
                         {/* Show event status badge only when no invoice (avoids redundancy) */}
                         {!invoice && (
-                          <Badge 
-                            variant="outline" 
-                            className={`shrink-0 ml-2 text-xs ${eventStatusColors[event.workflow_status] || ''}`}
-                          >
-                            {formatStatus(event.workflow_status)}
-                          </Badge>
+                          <StatusPill tone={statusTone(event.workflow_status)} className="shrink-0 ml-2">{formatStatus(event.workflow_status)}</StatusPill>
                         )}
                       </div>
                       
@@ -670,326 +702,122 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                         )}
                       </div>
                       
-                      {/* Status badges - show primary status only (avoid redundancy) */}
-                      <div className="flex flex-wrap gap-1.5 mb-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 mb-3">
                         {invoice ? (
                           <>
-                            <Badge 
-                              variant="outline" 
-                              className={`text-xs ${['overdue','payment_pending','partially_paid','paid'].includes(invoice.workflow_status) ? (eventStatusColors[event.workflow_status] || '') : (estimateStatusColors[invoice.workflow_status] || '')}`}
-                            >
-                              {['overdue','payment_pending','partially_paid','paid'].includes(invoice.workflow_status)
-                                ? (['confirmed','completed'].includes(event.workflow_status) ? formatStatus(event.workflow_status) : 'Approved')
-                                : formatStatus(invoice.workflow_status)}
-                            </Badge>
+                            <StatusPill tone={invoiceStatus(event).tone}>{invoiceStatus(event).label}</StatusPill>
                             {(() => {
-                              const nextMilestone = invoice.payment_milestones 
-                                ? getNextUnpaidMilestone(invoice.payment_milestones)
-                                : null;
-                              const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, event.event_date);
-                              if (!paymentStatus) return null;
-                              return (
-                                <Badge variant="outline" className={`text-xs ${noWarmFill(paymentStatus.color)} border`}>
-                                  <CreditCard className="h-3 w-3 mr-0.5" />
-                                  {/^overdue$/i.test(paymentStatus.label) ? 'Payment Overdue' : paymentStatus.label}
-                                </Badge>
-                              );
+                              const pay = paymentPill(event, false);
+                              return pay && <StatusPill tone={pay.tone}>{/^overdue$/i.test(pay.label) ? 'Payment Overdue' : pay.label}</StatusPill>;
                             })()}
+                            {invoice.sent_at && (invoice.email_opened_at || invoice.workflow_status !== 'sent') && (
+                              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                                {invoice.email_opened_at ? <><MailOpen className="h-3 w-3" aria-hidden="true" /> Opened</> : <><Mail className="h-3 w-3" aria-hidden="true" /> Sent</>}
+                              </span>
+                            )}
+                            {invoice.viewed_at && (
+                              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                                <Globe className="h-3 w-3" aria-hidden="true" /> Viewed
+                              </span>
+                            )}
                           </>
                         ) : (
-                          <span className="text-xs text-muted-foreground">No estimate</span>
+                          <span className="text-xs text-muted-foreground">No estimate yet</span>
                         )}
                       </div>
 
-                      {/* Labeled action buttons for mobile */}
-                      <div className="mt-auto grid grid-cols-2 gap-2 pt-3 border-t [&>button]:w-full [&>button]:justify-center">
-                        {event.phone && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-10 text-xs font-medium gap-1.5 px-3 border-border text-foreground hover:bg-muted hover:text-foreground"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              window.location.href = `tel:${event.phone}`;
-                            }}
-                          >
-                            <Phone className="h-4 w-4" />
-                            Call
-                          </Button>
-                        )}
-                        
-                        {invoice && isPreApproval(invoice.workflow_status) && invoice.workflow_status !== 'draft' && (
-                          <AdminApproveButton invoiceId={invoice.id} quoteId={event.id} customerName={event.contact_name} />
-                        )}
-                        {invoice && takePaymentStatuses.includes(invoice.workflow_status) && (
-                          <Button
-                            size="sm"
-                            className="h-10 text-xs font-medium gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90"
-                            aria-label="Take payment"
-                            onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}
-                          >
-                            <CreditCard className="h-4 w-4" />
-                            Pay
-                          </Button>
-                        )}
-
-                        {invoice && paymentReminderStatuses.includes(invoice.workflow_status) && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-10 text-xs font-medium gap-1.5 px-3"
-                            onClick={(e) => handleOpenReminderDialog(e, event)}
-                          >
-                            <DollarSign className="h-4 w-4" />
-                            Remind
-                          </Button>
-                        )}
-                        {invoice && (
-                          <Button variant="outline" size="sm" className="h-10 text-xs font-medium gap-1.5 px-3"
-                            onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
-                            <StickyNote className="h-4 w-4" /> Log / Arrange
-                          </Button>
-                        )}
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-10 text-xs font-medium gap-1.5 px-3 bg-muted/60 text-foreground hover:bg-muted hover:text-foreground"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/admin/event/${event.id}`);
-                          }}
-                        >
-                          <ActionIcon className="h-4 w-4" />
-                          {actionLabel.replace('View ', '')}
-                        </Button>
-                        
-                        {(invoice?.sent_at || invoice?.viewed_at) && <div className="col-span-2 flex gap-3">
-                        {invoice?.sent_at && (
-                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                            {invoice.email_opened_at ? (
-                              <><MailOpen className="h-3 w-3 text-green-600" /> Opened</>
-                            ) : (
-                              <><Mail className="h-3 w-3 text-blue-600" /> Sent</>
-                            )}
-                          </span>
-                        )}
-                        
-                        {invoice?.viewed_at && (
-                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                            <Globe className="h-3 w-3 text-purple-600" /> Viewed
-                          </span>
-                        )}
-                        </div>}
+                      {/* One labelled main action, everything else under More (touch has no hover, so no icon-only buttons) */}
+                      <div className="mt-auto grid grid-cols-2 gap-2 pt-3 border-t">
+                        {renderPrimary(event, 'card')}
+                        <EventRowMenu layout="card" title={event.contact_name} actions={rowActions(event)} />
                       </div>
                     </div>
                   );
                 })}
               </div>
-              {/* Desktop (1024px and up): table. Invoice # joins at 1200px, the two timestamps at 1340px, so it never scrolls sideways */}
+              {/* Desktop (1024px and up): table. Customer takes the spare width; Invoice # joins at 1200px, Submitted at 1340px, so it never scrolls sideways */}
               <div className="hidden lg:block">
-              <Table className="[&_th]:px-2 [&_td]:px-2">
+              <Table className="[&_th]:px-3 [&_td]:px-3 [&_th]:whitespace-nowrap">
                 <TableHeader>
-                  <TableRow>
-                    <SortableTableHead 
-                      label="Submitted" 
-                      sortKey="submitted" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                      className="hidden min-[1340px]:table-cell"
-                    />
-                    <SortableTableHead 
-                      label="Event Date" 
-                      sortKey="date" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                    />
-                    <SortableTableHead 
-                      label="Customer" 
-                      sortKey="name" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                    />
-                    <SortableTableHead 
-                      label="Event" 
-                      sortKey="event" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                    />
-                    <SortableTableHead 
-                      label="Guests" 
-                      sortKey="guests" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                    />
-                    <SortableTableHead 
-                      label="Status"
-                      sortKey="status" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                    />
-                    <SortableTableHead 
-                      label="Payment" 
-                      sortKey="payment_status" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                    />
-                    <SortableTableHead 
-                      label="Invoice #" 
-                      sortKey="invoice" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                      className="hidden min-[1200px]:table-cell"
-                    />
-                    <SortableTableHead 
-                      label="Total" 
-                      sortKey="total" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                    />
-                    <SortableTableHead 
-                      label="Last Edited" 
-                      sortKey="edited" 
-                      currentSortBy={sortBy} 
-                      currentSortOrder={sortOrder}
-                      onSort={handleSort}
-                      className="hidden min-[1340px]:table-cell"
-                    />
-                    <TableHead className="w-10" />
+                  <TableRow className="hover:bg-transparent">
+                    <SortableTableHead label="Event Date" sortKey="date" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
+                    <SortableTableHead label="Customer" sortKey="name" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="w-full" />
+                    <SortableTableHead label="Status" sortKey="status" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
+                    <SortableTableHead label="Payment" sortKey="payment_status" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
+                    <SortableTableHead label="Invoice #" sortKey="invoice" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1200px]:table-cell" />
+                    <SortableTableHead label="Total" sortKey="total" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
+                    <SortableTableHead label="Submitted" sortKey="submitted" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1340px]:table-cell" />
+                    <TableHead><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                 {paginatedEvents.map((event) => {
-                  const { icon: ActionIcon, label: actionLabel } = getActionDetails(event.workflow_status);
                   const invoice = event.invoice;
-                  
+                  const snap = invoice ? snapshots.get(invoice.id) : undefined;
+                  const owed = snap && invoice && !isPreApproval(invoice.workflow_status) ? snap.balanceCents : 0;
+                  const pay = paymentPill(event, true);
+
                   return (
-                    <TableRow 
-                      key={event.id} 
-                      className="cursor-pointer hover:bg-muted/50"
+                    <TableRow
+                      key={event.id}
+                      className="cursor-pointer hover:bg-muted/40"
                       onClick={() => navigate(`/admin/event/${event.id}`)}
                     >
-                      <TableCell className="hidden min-[1340px]:table-cell text-muted-foreground whitespace-nowrap">
-                        {formatDateTimeShortET(event.created_at!)}
-                      </TableCell>
-                      <TableCell className="font-medium whitespace-nowrap">
+                      <TableCell className="font-medium whitespace-nowrap tabular-nums">
                         {format(parseDateFromLocalString(event.event_date), 'MMM d, yyyy')}
                       </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{event.contact_name}</p>
-                          <p className="text-xs text-muted-foreground truncate max-w-[13rem]" title={event.email}>{event.email}</p>
+                      <TableCell className="w-full max-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-medium truncate">{event.contact_name}</p>
                           {isMilitaryEvent(event.event_type) && (
-                            <Badge className={getMilitaryBadgeStyles().className + " text-[10px] px-1 py-0 mt-0.5"}>
+                            <Badge className={getMilitaryBadgeStyles().className + " shrink-0 text-[10px] px-1 py-0"}>
                               <Shield className="h-2.5 w-2.5 mr-0.5" />
                               Military
                             </Badge>
                           )}
                         </div>
+                        <p className="text-xs text-muted-foreground truncate" title={`${event.event_name} · ${event.email}`}>
+                          {event.event_name} · {event.guest_count} guests
+                        </p>
                       </TableCell>
                       <TableCell>
-                        {event.event_name}
+                        <StatusPill tone={statusTone(event.workflow_status)}>{formatStatus(event.workflow_status)}</StatusPill>
                       </TableCell>
                       <TableCell>
-                        {event.guest_count}
+                        {pay ? <StatusPill tone={pay.tone} title={pay.title}>{pay.label}</StatusPill> : <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell>
-                        <Badge 
-                          variant="outline" 
-                          className={eventStatusColors[event.workflow_status] || ''}
-                        >
-                          {formatStatus(event.workflow_status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {(() => {
-                          if (!invoice) return <span className="text-muted-foreground">—</span>;
-                          const ps = getProposalStatus(invoice);
-                          if (ps) return (
-                            <Badge variant="outline" title={ps.detail} className={`text-xs ${ps.state === 'needs_follow_up' ? 'border-amber-500/40 text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>
-                              {ps.label}
-                            </Badge>
-                          );
-                          const nextMilestone = invoice.payment_milestones 
-                            ? getNextUnpaidMilestone(invoice.payment_milestones)
-                            : null;
-                          const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, event.event_date);
-                          if (!paymentStatus) return <span className="text-muted-foreground">—</span>;
-                          return (
-                            <Badge variant="outline" className={`text-xs ${noWarmFill(paymentStatus.color)} border`}>
-                              {paymentStatus.label}
-                            </Badge>
-                          );
-                        })()}
-                      </TableCell>
-                      <TableCell className="hidden min-[1200px]:table-cell">
+                      <TableCell className="hidden min-[1200px]:table-cell whitespace-nowrap">
                         {invoice?.invoice_number ? (
-                          <span className="font-mono text-sm">{invoice.invoice_number}</span>
+                          <span className="font-mono text-xs text-muted-foreground">{invoice.invoice_number}</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap tabular-nums">
                         {invoice ? (
-                          <span className="font-medium">{formatCurrency(invoice.total_amount)}</span>
+                          <>
+                            <p className="font-medium">{formatCurrency(invoice.total_amount)}</p>
+                            {owed > 0 && (
+                              <p className={`text-xs ${getOverdueInfo(snap, invoice.workflow_status, event.event_date) ? 'text-destructive' : 'text-muted-foreground'}`}>
+                                {formatCurrency(owed)} due
+                              </p>
+                            )}
+                          </>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
                       <TableCell className="hidden min-[1340px]:table-cell text-muted-foreground whitespace-nowrap">
-                        {event.updated_at ? formatDateTimeShortET(event.updated_at) : '—'}
+                        <p>{formatDateTimeShortET(event.created_at!)}</p>
+                        {event.updated_at && event.updated_at !== event.created_at && (
+                          <p className="text-xs">Edited {formatDateTimeShortET(event.updated_at)}</p>
+                        )}
                       </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        {invoice && isPreApproval(invoice.workflow_status) && invoice.workflow_status !== 'draft' && (
-                          <AdminApproveButton invoiceId={invoice.id} quoteId={event.id} customerName={event.contact_name} className="h-8 mr-1" />
-                        )}
-                        <Button variant="outline" size="sm" className="h-8 mr-1 gap-1 text-xs" aria-label="Log contact" title="Log contact"
-                          onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
-                          <StickyNote className="h-3.5 w-3.5" /><span className="hidden min-[1200px]:inline">Log</span>
-                        </Button>
-                        {invoice && takePaymentStatuses.includes(invoice.workflow_status) && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                aria-label="Take payment"
-                                onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}
-                              >
-                                <CreditCard className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Take Payment</TooltipContent>
-                          </Tooltip>
-                        )}
-                        {invoice && paymentReminderStatuses.includes(invoice.workflow_status) && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenReminderDialog(e, event);
-                                }}
-                              >
-                                <DollarSign className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Send Payment Reminder</TooltipContent>
-                          </Tooltip>
-                        )}
+                      <TableCell className="whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
+                          {renderPrimary(event, 'row')}
+                          <EventRowMenu layout="row" title={event.contact_name} actions={rowActions(event)} />
+                        </div>
                       </TableCell>
                     </TableRow>
                   );

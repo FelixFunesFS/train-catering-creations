@@ -110,6 +110,10 @@ const AppContent = () => {
     location.pathname.startsWith('/customer/') ||
     location.pathname.startsWith('/estimate-preview/') ||
     location.pathname.startsWith('/invoice/public/');
+  // Admin and staff screens are flat: the class sits on <body> so dialogs, sheets and menus rendered outside the page match.
+  useEffect(() => {
+    document.body.classList.toggle('admin-flat', isAdminRoute && !isEstimatePrint);
+  }, [isAdminRoute, isEstimatePrint]);
   const hideChrome = isAdminRoute || isEventFullView || isEventMenuEdit || isEstimatePrint || isQuoteWizardRoute || isPortfolioRoute;
 
   const showMobileActionBar = isMobile && !isAdminRoute && !isQuoteWizardRoute && !isPortfolioRoute;

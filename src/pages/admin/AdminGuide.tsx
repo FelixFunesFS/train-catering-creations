@@ -48,7 +48,7 @@ const SECTIONS: { id: string; title: string; items: { h: string; body: string[] 
     title: "5. Customer Contact",
     items: [
       { h: "Log Call / Note", body: ["Record every call, text or visit on the event with a short note.", "This keeps a history for the team and pauses follow-ups for 7 days."] },
-      { h: "Reminders", body: ["Automatic reminders are currently turned off. Send reminders with the amber Remind button and preview before sending.", "Thank-you emails are always sent manually."] },
+      { h: "Reminders", body: ["Automatic reminders are currently turned off. Send reminders with Remind, or Send payment reminder under More on an event, and preview before sending.", "Thank-you emails are always sent manually."] },
       { h: "Customer payment link", body: ["Use the copy-link button on the event to text or email the customer their secure page."] },
     ],
   },

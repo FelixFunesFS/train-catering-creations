@@ -1023,3 +1023,25 @@ html {
   [data-panel] { flex: 1 1 100% !important; overflow: visible !important; }
   .shadow-sm, .shadow-md { box-shadow: none !important; }
 }
+
+/* Admin: flat, calm surfaces. No raised cards, glows or hover lifts; shadows stay only on floating layers (menus, dialogs, sheets). */
+@layer base {
+  :where(.admin-flat) :is(.neumorphic-card-1, .neumorphic-card-2, .neumorphic-card-2-static, .neumorphic-card-3):where(:not(button, a)) {
+    background-color: hsl(var(--card));
+  }
+}
+.admin-flat :is(.neumorphic-card-1, .neumorphic-card-2, .neumorphic-card-2-static, .neumorphic-card-3, .neumorphic-button-secondary),
+.admin-flat :is(.neumorphic-card-1, .neumorphic-card-2, .neumorphic-card-2-static, .neumorphic-card-3, .neumorphic-button-secondary):hover {
+  box-shadow: none;
+  transform: none;
+}
+.admin-flat :is(.neumorphic-card-1, .neumorphic-card-2, .neumorphic-card-2-static, .neumorphic-card-3):where(:not(button, a)),
+.admin-flat :is(button, a):is(.neumorphic-card-1, .neumorphic-card-2):not(:hover) {
+  background-image: none;
+}
+.admin-flat :is(button, a)[class*="shadow-glow"] {
+  box-shadow: none !important;
+}
+.admin-flat :is(button, a)[class*="hover:scale-"] {
+  transform: none !important;
+}
