@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import type { Tables } from '@/integrations/supabase/types';
 
 interface EstimateData {
-  invoice: any;
-  quote: any;
-  lineItems: any[];
-  milestones: any[];
+  invoice: Tables<'invoices'>;
+  quote: Tables<'quote_requests'>;
+  lineItems: Tables<'invoice_line_items'>[];
+  milestones: Tables<'payment_milestones'>[];
   totalPaid?: number;
   payments?: any[];
 }

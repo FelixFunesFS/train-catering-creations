@@ -7,7 +7,7 @@ import { useInvoices, usePaymentTransactions } from '@/hooks/useInvoices';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ViewHelpCard } from '../help/ViewHelpCard';
-import { Badge } from '@/components/ui/badge';
+import { StatusPill, statusTone } from '../events/StatusPill';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -23,20 +23,31 @@ function formatCurrency(cents: number): string {
   }).format(cents / 100);
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  sent: 'Sent',
+  viewed: 'Viewed',
+  approved: 'Approved',
+  payment_pending: 'Payment pending',
+  partially_paid: 'Partially paid',
+  paid: 'Paid',
+  overdue: 'Overdue',
+  cancelled: 'Cancelled',
+};
+
+/** One step of the payment plan as the billing summary returns it. */
+interface SummaryMilestone {
+  id: string;
+  milestone_type: string;
+  amount_cents: number;
+  percentage: number;
+  status: string;
+  due_date: string | null;
+  is_due_now: boolean;
+}
+
 function getStatusBadge(status: string) {
-  const variants: Record<string, { label: string; className: string }> = {
-    draft: { label: 'Draft', className: 'bg-muted text-muted-foreground' },
-    sent: { label: 'Sent', className: 'bg-blue-500/10 text-blue-700' },
-    viewed: { label: 'Viewed', className: 'text-amber-700' },
-    approved: { label: 'Approved', className: 'bg-green-500/10 text-green-700' },
-    payment_pending: { label: 'Payment Pending', className: 'text-orange-700' },
-    partially_paid: { label: 'Partially Paid', className: 'bg-purple-500/10 text-purple-700' },
-    paid: { label: 'Paid', className: 'bg-emerald-500/10 text-emerald-700' },
-    overdue: { label: 'Overdue', className: 'text-destructive' },
-    cancelled: { label: 'Cancelled', className: 'bg-muted text-muted-foreground' },
-  };
-  const v = variants[status] || { label: status, className: 'bg-muted text-muted-foreground' };
-  return <Badge variant="outline" className={v.className}>{v.label}</Badge>;
+  return <StatusPill tone={statusTone(status)} className="shrink-0">{STATUS_LABELS[status] || status}</StatusPill>;
 }
 
 type StatusFilter = 'all' | 'awaiting' | 'partial' | 'overdue' | 'paid';
@@ -48,7 +59,7 @@ export function PaymentList() {
   // Most recent completed payment per invoice
   const lastPaymentByInvoice = useMemo(() => {
     const map = new Map<string, { amount: number; at: string }>();
-    (allTransactions || []).forEach((t: any) => {
+    (allTransactions || []).forEach((t) => {
       if (!['completed', 'succeeded'].includes(t.status) || !t.invoice_id) return;
       const at = t.processed_at || t.created_at;
       const prev = map.get(t.invoice_id);
@@ -69,7 +80,7 @@ export function PaymentList() {
 
   // Apply status filter
   const filteredInvoices = paymentInvoices.filter(inv => {
-    const i = inv as any;
+    const i = inv;
     if (!matchesSearch(search, [i.contact_name, i.email, i.phone, i.event_name, i.invoice_number, i.total_amount])) return false;
     switch (statusFilter) {
       case 'awaiting':
@@ -85,6 +96,9 @@ export function PaymentList() {
     }
   });
 
+  const filtersActive = search !== '' || statusFilter !== 'all';
+  const clearFilters = () => { setSearch(''); setStatusFilter('all'); };
+
   // Pagination (10 per page)
   const { currentPage, setCurrentPage, totalPages, startIndex, endIndex } = usePagination(
     filteredInvoices.length,
@@ -94,9 +108,8 @@ export function PaymentList() {
   const paginatedInvoices = filteredInvoices.slice(startIndex, endIndex);
 
   // Get next due milestone from invoice milestones
-  const getNextMilestone = (milestones: any[] | null) => {
-    if (!milestones || milestones.length === 0) return null;
-    return milestones.find((m: any) => m.status === 'pending') || null;
+  const getNextMilestone = (milestones: SummaryMilestone[]) => {
+    return milestones.find((m) => m.status === 'pending') || null;
   };
 
   // Check if a milestone is overdue (with 7-day grace period for deposits)
@@ -164,7 +177,7 @@ export function PaymentList() {
         </Button>
       </div>
 
-      <div className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] md:static z-20 -mx-1 px-1 py-1 bg-background/95 backdrop-blur">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+4rem)] md:static z-20 -mx-1 px-1 py-1 bg-background/95 backdrop-blur">
         <ListSearchInput value={search} onChange={setSearch} placeholder="Search customer, event, invoice #, phone" />
       </div>
 
@@ -188,6 +201,11 @@ export function PaymentList() {
           </TabsTrigger>
         </TabsList>
       </Tabs>
+      {filtersActive && (
+        <div className="flex justify-end">
+          <Button variant="ghost" size="sm" className="min-h-[40px]" onClick={clearFilters}>Clear filters</Button>
+        </div>
+      )}
 
       {filteredInvoices.length === 0 ? (
         <Card>
@@ -199,6 +217,9 @@ export function PaymentList() {
                 ? 'Sent estimates will appear here once customers receive them.'
                 : `No invoices match the "${statusFilter}" filter.`}
             </p>
+            {filtersActive && (
+              <Button variant="outline" size="sm" className="mt-4 min-h-[40px]" onClick={clearFilters}>Clear filters</Button>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -209,14 +230,14 @@ export function PaymentList() {
           const progressPercent = invoice.total_amount 
             ? Math.min(100, Math.round((totalPaid / invoice.total_amount) * 100))
             : 0;
-          const nextMilestone = getNextMilestone(invoice.milestones as any[] | null);
+          const parsedMilestones = (Array.isArray(invoice.milestones) ? invoice.milestones : []) as unknown as SummaryMilestone[];
+          const nextMilestone = getNextMilestone(parsedMilestones);
           const milestoneOverdue = nextMilestone && isMilestoneOverdue(nextMilestone.due_date, nextMilestone.milestone_type);
           const milestoneDueToday = nextMilestone && isMilestoneDueToday(nextMilestone.due_date);
 
           // Apply waterfall to get remaining balance for next milestone
-          const parsedMilestones = (invoice.milestones as any[] || []);
           const enrichedMilestones = calculateMilestoneBalances(
-            parsedMilestones.map((m: any) => ({
+            parsedMilestones.map((m) => ({
               id: m.id,
               milestone_type: m.milestone_type,
               amount_cents: m.amount_cents,
@@ -235,8 +256,8 @@ export function PaymentList() {
             <Card key={invoice.invoice_id} className="hover:bg-muted/40 transition-colors">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-base font-medium">
+                  <div className="min-w-0">
+                    <CardTitle className="text-base font-medium break-words">
                       {invoice.event_name}
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
@@ -274,8 +295,8 @@ export function PaymentList() {
                     <span className="text-xs text-muted-foreground">Balance Due</span>
                     <div className="flex items-center gap-2">
                       <CreditCard className="h-4 w-4 text-muted-foreground" />
-                      <span className={balanceRemaining > 0 ? 'text-amber-600' : 'text-emerald-600'}>
-                        {balanceRemaining > 0 ? formatCurrency(balanceRemaining) : 'Paid in Full'}
+                      <span className={balanceRemaining > 0 ? 'font-medium' : 'text-success'}>
+                        {balanceRemaining > 0 ? formatCurrency(balanceRemaining) : 'Paid in full'}
                       </span>
                     </div>
                   </div>
@@ -283,11 +304,7 @@ export function PaymentList() {
 
                 {/* Next Milestone Due */}
                 {nextMilestone && balanceRemaining > 0 && (
-                  <div className={`flex items-center gap-3 p-3 rounded-lg ${
-                    milestoneOverdue ? 'border border-destructive/30' : 
-                    milestoneDueToday ? 'bg-muted/50' : 
-                    'bg-muted/50'
-                  }`}>
+                  <div className="flex items-center gap-3 rounded-lg border p-3">
                     {milestoneOverdue ? (
                       <AlertTriangle className="h-4 w-4 text-destructive" />
                     ) : milestoneDueToday ? (
@@ -324,7 +341,7 @@ export function PaymentList() {
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div 
-                      className="h-full bg-primary transition-all duration-300"
+                      className="h-full bg-success transition-all duration-300"
                       style={{ width: `${progressPercent}%` }}
                     />
                   </div>
@@ -366,6 +383,7 @@ export function PaymentList() {
                   {balanceRemaining > 0 && invoice.workflow_status !== 'cancelled' && (
                     <Button 
                       size="sm"
+                      className="bg-success text-success-foreground hover:bg-success/90"
                       onClick={() => setSelectedInvoiceId(invoice.invoice_id!)}
                     >
                       <CreditCard className="h-4 w-4 mr-2" />

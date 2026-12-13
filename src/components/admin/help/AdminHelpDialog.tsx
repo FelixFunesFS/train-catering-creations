@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { openAdminAssistant } from './AdminAssistant';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Search, Rocket, ListChecks, ArrowRightLeft, HelpCircle } from 'lucide-react';
+import { Search, Rocket, ListChecks, ArrowRightLeft, HelpCircle, BookOpen, MessagesSquare } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   gettingStartedSteps,
@@ -34,9 +37,7 @@ export function AdminHelpDialog({ open, onOpenChange }: AdminHelpDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            📖 Admin Help Guide
-          </DialogTitle>
+          <DialogTitle>Help</DialogTitle>
         </DialogHeader>
 
         <div className="relative mb-2">
@@ -152,6 +153,17 @@ export function AdminHelpDialog({ open, onOpenChange }: AdminHelpDialogProps) {
             </TabsContent>
           </div>
         </Tabs>
+
+        <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row">
+          <Button asChild variant="outline" size="sm" className="min-h-[40px] flex-1">
+            <Link to="/admin/guide" onClick={() => onOpenChange(false)}>
+              <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" />Read the full guide
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" className="min-h-[40px] flex-1" onClick={() => { onOpenChange(false); openAdminAssistant(); }}>
+            <MessagesSquare className="mr-2 h-4 w-4" aria-hidden="true" />Ask the assistant
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

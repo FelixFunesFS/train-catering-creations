@@ -129,7 +129,7 @@ export function CustomerEstimateView() {
   const docTitle = getDocumentLabel(invoice.workflow_status).title.replace(/\s*\(.*\)\s*$/, '');
   const firstName = (quote.contact_name || '').trim().split(/\s+/)[0];
   const dualEntree =
-    (quote as any)?.both_proteins_available && Array.isArray((quote as any)?.proteins) && (quote as any).proteins.length >= 2;
+    !!quote.both_proteins_available && Array.isArray(quote.proteins) && quote.proteins.length >= 2;
 
   const estimateStatus = getEstimateStatus(invoice.workflow_status);
   const nextMilestone = getNextUnpaidMilestone(
@@ -139,7 +139,7 @@ export function CustomerEstimateView() {
       due_date: (m as Milestone).due_date,
     }))
   );
-  const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, (quote as any)?.event_date);
+  const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, quote.event_date);
 
   const openTerms = () => {
     setTermsOpen(true);

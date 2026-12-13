@@ -214,9 +214,9 @@ export function EventEstimateFullView({ quote, invoice, onClose }: EventEstimate
     if (!isResendMode) handleClose();
   }, [handleSendEstimate, isResendMode, handleClose]);
 
-  const discountAmount = (currentInvoice as any)?.discount_amount ?? 0;
-  const discountType = (currentInvoice as any)?.discount_type as 'percentage' | 'fixed' | null;
-  const discountDescription = (currentInvoice as any)?.discount_description as string | null;
+  const discountAmount = currentInvoice?.discount_amount ?? 0;
+  const discountType = currentInvoice?.discount_type as 'percentage' | 'fixed' | null;
+  const discountDescription = currentInvoice?.discount_description as string | null;
   const isAlreadySent = !!currentInvoice?.workflow_status && !['draft', 'pending_review'].includes(currentInvoice.workflow_status);
 
   // Totals: use database values when no unsaved changes, otherwise calculate live

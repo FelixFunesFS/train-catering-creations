@@ -63,9 +63,11 @@ export function PaymentCard({
 
   useEffect(() => {
     if (!accessToken) return;
-    (supabase.rpc as any)('get_processing_online_payment', { access_token: accessToken })
-      .then(({ data }: any) => setProcessingPayment(Array.isArray(data) && data[0] ? data[0] : null))
-      .catch(() => {});
+    supabase.rpc('get_processing_online_payment', { access_token: accessToken })
+      .then(
+        ({ data }) => setProcessingPayment(Array.isArray(data) && data[0] ? data[0] : null),
+        () => {},
+      );
   }, [accessToken]);
 
   const showPaymentActions = ['approved', 'partially_paid', 'payment_pending'].includes(workflowStatus);

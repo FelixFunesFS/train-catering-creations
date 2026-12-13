@@ -37,7 +37,7 @@ const SECTIONS: { id: string; title: string; items: { h: string; body: string[] 
     title: "4. Payments & Billing",
     items: [
       { h: "Standard schedule (10 / 40 / 50)", body: ["10% deposit on approval to hold the date.", "40% due 30 days before the event. 50% due 14 days before.", "Booked 15-30 days out? 50% now, 50% at 14 days before.", "Booked within 14 days of the event? 100% is due up front."] },
-      { h: "Taking a payment by phone", body: ["Tap the green Pay button on any event.", "Card or ACH: enter details in the secure Stripe form. Card numbers go straight to Stripe and are never stored by us. ACH needs the customer's written consent.", "Opening the payment window changes nothing. Only a completed payment updates the event."] },
+      { h: "Taking a payment by phone", body: ["Tap the green Take payment button on an event.", "Card or ACH: enter details in the secure Stripe form. Card numbers go straight to Stripe and are never stored by us. ACH needs the customer's written consent.", "Opening the payment window changes nothing. Only a completed payment updates the event."] },
       { h: "Recording cash, check or WaveApp", body: ["Choose Record Payment, enter the amount and pick the method (Cash, Check, WaveApp, Bank Transfer, etc.).", "Untick \"Send confirmation email\" for payments already receipted elsewhere."] },
       { h: "Changing a due date", body: ["Tap \"Change date\" next to a payment in the schedule, or set a new date while logging a call.", "The event leaves Overdue and shows \"Payment Arranged\" until the new date. The customer's page updates too."] },
       { h: "Document names", body: ["Before approval: Catering Quote. Approved with a balance: Catering Invoice. Fully paid: Invoice & Receipt."] },
@@ -56,7 +56,9 @@ const SECTIONS: { id: string; title: string; items: { h: string; body: string[] 
     id: "help",
     title: "6. Getting Help",
     items: [
-      { h: "Assistant", body: ["Tap the chef-hat Assistant button at the top of any admin page and ask in plain English.", "If it can't help, tap \"Send to Developer\" to email the conversation to envision@mkqconsulting.com."] },
+      { h: "Which one to use", body: ["Ask assistant: when you have a question about your own events or how to do something right now. Ask in plain English.", "Help: quick answers while you work. A daily checklist, step-by-step how-tos, what each status means and common fixes.", "This guide: the full written rules to read, print or hand to a new team member."] },
+      { h: "Ask assistant", body: ["Tap Ask assistant at the top of any admin page. On a phone it is also under More.", "For prices, use Suggest Pricing inside an estimate. The assistant explains, it does not set prices.", "If it can't help, tap \"Send to Developer\" to email the conversation to envision@mkqconsulting.com."] },
+      { h: "Help and tips", body: ["On a computer, tap Help at the top. On a phone, open More, then Help guide.", "\"Show tips\" at the top of Events, Billing and Reports gives three or four reminders for that screen."] },
     ],
   },
 ];
@@ -73,8 +75,8 @@ export default function AdminGuide() {
             <Printer className="mr-1 h-4 w-4" />Print
           </Button>
         </div>
-        <h1 className="text-2xl font-bold sm:text-3xl">Admin Dashboard Guide</h1>
-        <p className="mt-2 text-muted-foreground">How to run bookings, payments and customer contact day to day.</p>
+        <h1 className="text-2xl font-bold sm:text-3xl">Help guide</h1>
+        <p className="mt-2 text-muted-foreground">How to run bookings, payments and customer contact day to day. For a quick answer about one of your events, use Ask assistant instead.</p>
 
         <nav aria-label="Guide sections" className="mt-5 flex flex-wrap gap-2 print:hidden">
           {SECTIONS.map((s) => (

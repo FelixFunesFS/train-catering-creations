@@ -1,11 +1,12 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { LogOut, BookOpen } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminTopNav, AdminBottomNav } from './AdminNav';
 import { AdminHelpButton } from './help/AdminHelpButton';
 import { AdminAssistant } from './help/AdminAssistant';
+import { OfflineNotice } from './OfflineNotice';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -36,11 +37,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             </Link>
             
             <div className="flex items-center gap-1">
-              {!isStaffPage && (
-                <Button asChild variant="ghost" size="sm" className="hidden min-h-[40px] lg:inline-flex">
-                  <Link to="/admin/guide" aria-label="Admin guide"><BookOpen className="h-4 w-4" /><span className="ml-1 hidden min-[1200px]:inline">Guide</span></Link>
-                </Button>
-              )}
               {!isStaffPage && <AdminAssistant />}
               <div className="hidden lg:flex items-center gap-1">
               <AdminTopNav />
@@ -61,6 +57,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           </div>
         </div>
       </header>
+      <OfflineNotice />
 
       <AdminBottomNav />
 

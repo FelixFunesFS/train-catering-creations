@@ -235,9 +235,9 @@ export function EstimateEditor({ invoice, onClose }: EstimateEditorProps) {
   const total = currentInvoice?.total_amount ?? 0;
   
   // Discount values from invoice
-  const discountAmount = (currentInvoice as any)?.discount_amount ?? 0;
-  const discountType = (currentInvoice as any)?.discount_type as 'percentage' | 'fixed' | null;
-  const discountDescription = (currentInvoice as any)?.discount_description as string | null;
+  const discountAmount = currentInvoice?.discount_amount ?? 0;
+  const discountType = currentInvoice?.discount_type as 'percentage' | 'fixed' | null;
+  const discountDescription = currentInvoice?.discount_description as string | null;
 
   const isAlreadySent = !!currentInvoice?.workflow_status && !['draft', 'pending_review'].includes(currentInvoice.workflow_status);
 

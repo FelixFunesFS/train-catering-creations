@@ -57,7 +57,7 @@ export const gettingStartedSteps = [
   "Preview and send the quote. The customer sees a “Catering Quote” until they approve it.",
   "Once approved it becomes a “Catering Invoice” with the 10% / 40% / 50% payment schedule.",
   "Watch the Past due number at the top of Events and send reminders with the Remind button (automatic reminders are off).",
-  "Take phone payments with the green Pay button, and record cash, checks, ACH or WaveApp payments there too.",
+  "Take phone payments with the green Take payment button, and record cash, checks, ACH or WaveApp payments there too.",
   "After the event, mark it complete and send the thank-you email when you are ready.",
 ];
 

@@ -24,7 +24,7 @@ const ADMIN_ITEMS: NavItem[] = [
   { icon: Users, label: 'Staff', to: '/staff', path: '/staff', primary: true },
   { icon: Settings, label: 'Settings', to: '/admin?view=settings', view: 'settings' },
 ];
-const GUIDE_ITEM: NavItem = { icon: BookOpen, label: 'Guide', to: '/admin/guide', path: '/admin/guide' };
+const GUIDE_ITEM: NavItem = { icon: BookOpen, label: 'Help guide', to: '/admin/guide', path: '/admin/guide' };
 const STAFF_ITEMS: NavItem[] = [{ icon: Users, label: 'Schedule', to: '/staff', path: '/staff', primary: true }];
 
 function useAdminNav() {

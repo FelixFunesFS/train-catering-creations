@@ -1105,3 +1105,8 @@ body.admin-flat > #root {
   --primary-glow: 222 47% 14%;
   --ring: 222 30% 32%;
 }
+
+/* Keyboard focus stays visible on the navy heading of the customer pages */
+.portal-folio .bg-navy-dark :focus-visible {
+  outline-color: hsl(var(--gold));
+}

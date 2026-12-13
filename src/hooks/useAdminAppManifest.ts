@@ -24,12 +24,18 @@ export function useAdminAppManifest() {
     add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
     add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'default' });
 
+    // The browser bar follows the calm admin colour here, and the brand red everywhere else.
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    const prevTheme = themeMeta?.getAttribute('content');
+    themeMeta?.setAttribute('content', '#222a3a');
+
     const titleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
     const prevTitle = titleMeta?.getAttribute('content');
     titleMeta?.setAttribute('content', "ST Admin");
 
     return () => {
       added.forEach((el) => el.remove());
+      if (themeMeta && prevTheme) themeMeta.setAttribute('content', prevTheme);
       if (titleMeta && prevTitle) titleMeta.setAttribute('content', prevTitle);
     };
   }, [isAdmin]);
