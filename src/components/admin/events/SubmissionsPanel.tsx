@@ -64,7 +64,7 @@ export function SubmissionsPanel({ submissions }: SubmissionsPanelProps) {
       ) : (
         <>
           {/* Phone and tablet (below 1024px): cards, two-up from 768px */}
-          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
             {visible.map((event) => (
               <div
                 key={event.id}
@@ -149,7 +149,7 @@ export function SubmissionsPanel({ submissions }: SubmissionsPanelProps) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-destructive hover:bg-destructive/10"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           onClick={(e) => handleCancel(e, event)}
                           disabled={cancellingId === event.id}
                           title="Cancel submission (no email sent)"

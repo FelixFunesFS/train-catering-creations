@@ -73,7 +73,7 @@ export function getOverdueInfo(
 
 export function OverdueBadge({ className = '' }: { className?: string }) {
   return (
-    <Badge variant="outline" className={`border-destructive/40 bg-destructive/10 text-destructive ${className}`}>
+    <Badge variant="outline" className={`border-destructive/40 text-destructive ${className}`}>
       Payment Overdue
     </Badge>
   );
@@ -108,7 +108,7 @@ export function PaymentSnapshotCompact({ snapshot, overdue, eventDate, invoiceSt
 /** Full summary with progress bar + recent history for the event drawer. */
 export function PaymentSnapshotFull({ snapshot, overdue, eventDate }: { snapshot?: PaymentSnapshot; overdue?: OverdueInfo | null; eventDate?: string | null }) {
   if (!snapshot) return null;
-  const st = overdue ? { label: 'Payment Overdue', cls: 'bg-destructive/10 text-destructive border-destructive/40' } : status(snapshot);
+  const st = overdue ? { label: 'Payment Overdue', cls: 'text-destructive border-destructive/40' } : status(snapshot);
   const pct = snapshot.totalCents ? Math.min(100, Math.round((snapshot.paidCents / snapshot.totalCents) * 100)) : 0;
   const next = overdue ? null : dueText(snapshot, eventDate);
   return (
@@ -118,7 +118,7 @@ export function PaymentSnapshotFull({ snapshot, overdue, eventDate }: { snapshot
         <Badge variant="outline" className={`text-xs ${st.cls}`}>{st.label}</Badge>
       </div>
       {overdue && (
-        <p role="alert" className="text-sm rounded-md border border-destructive/30 bg-destructive/10 text-destructive px-3 py-2 font-medium">
+        <p role="alert" className="text-sm rounded-md border border-destructive/30 text-destructive px-3 py-2 font-medium">
           {overdueText(overdue, snapshot.paidCents)}
         </p>
       )}

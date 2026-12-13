@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -15,6 +16,8 @@ interface EventFiltersProps {
   setSortBy: (value: SortBy) => void;
   sortOrder: SortOrder;
   setSortOrder: (value: SortOrder) => void;
+  /** Shown as "Clear filters" only while a search, filter or non-default sort is on. */
+  onClear?: () => void;
 }
 
 const statusOptions: { value: StatusFilter; label: string }[] = [
@@ -41,6 +44,7 @@ export function EventFilters({
   setSortBy,
   sortOrder,
   setSortOrder,
+  onClear,
 }: EventFiltersProps) {
   const current = `${sortBy}:${sortOrder}`;
   const isPreset = sortOptions.some(o => o.value === current);
@@ -54,7 +58,7 @@ export function EventFilters({
           setSortOrder(order as SortOrder);
         }}
       >
-        <SelectTrigger className="w-[170px] h-8 text-xs" aria-label="Sort events">
+        <SelectTrigger className="w-[170px] h-8 text-xs [@media(pointer:coarse)]:h-10" aria-label="Sort events">
           <SelectValue placeholder="Custom sort" />
         </SelectTrigger>
         <SelectContent>
@@ -63,30 +67,14 @@ export function EventFilters({
           ))}
         </SelectContent>
       </Select>
-      {/* Mobile: Status Dropdown */}
-      <div className="sm:hidden">
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-          <SelectTrigger className="w-[130px] h-8 text-xs">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            {statusOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.value === 'all' ? 'All Statuses' : option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Desktop: Status Filter Pills */}
-      <div className="hidden sm:flex flex-wrap gap-1">
+      {/* Status filter pills (phones use the filter sheet instead) */}
+      <div className="flex flex-wrap gap-1">
         {statusOptions.map((option) => (
           <Button
             key={option.value}
             variant={statusFilter === option.value ? 'default' : 'outline'}
             size="sm"
-            className="h-7 text-xs"
+            className="h-7 text-xs [@media(pointer:coarse)]:h-10"
             onClick={() => setStatusFilter(option.value)}
           >
             {option.label}
@@ -96,7 +84,7 @@ export function EventFilters({
 
       {/* Service Type Dropdown */}
       <Select value={serviceTypeFilter} onValueChange={(v) => setServiceTypeFilter(v as ServiceTypeFilter)}>
-        <SelectTrigger className="w-[130px] sm:w-[140px] h-8 text-xs">
+        <SelectTrigger className="w-[140px] h-8 text-xs [@media(pointer:coarse)]:h-10" aria-label="Filter by service type">
           <SelectValue placeholder="Service Type" />
         </SelectTrigger>
         <SelectContent>
@@ -106,6 +94,12 @@ export function EventFilters({
           <SelectItem value="full-service">Full-Service</SelectItem>
         </SelectContent>
       </Select>
+      {onClear && (
+        <Button variant="ghost" size="sm" onClick={onClear}
+          className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:h-10">
+          <X className="h-3.5 w-3.5" /> Clear filters
+        </Button>
+      )}
     </div>
   );
 }

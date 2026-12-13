@@ -52,7 +52,7 @@ const statusColors: Record<string, string> = {
   approved: 'bg-green-500/10 text-green-700 border-green-500/20',
   confirmed: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
   completed: 'bg-gray-500/10 text-gray-700 border-gray-500/20',
-  cancelled: 'bg-red-500/10 text-red-700 border-red-500/20',
+  cancelled: 'text-destructive border-destructive/30',
 };
 
 const estimateStatusColors: Record<string, string> = {

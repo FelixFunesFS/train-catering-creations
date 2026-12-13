@@ -22,7 +22,9 @@
 - [x] Table density: two-line Customer and Total columns, quiet dot status pills, one main action plus a More menu per event.
 - [x] Touch targets of 44px for table actions on touch laptops and landscape tablets.
 - [x] Flat surfaces across admin and staff: no raised cards, glows or hover lifts.
-- [ ] Carry the one-main-action-plus-More pattern and dot pills to Billing, and to the Awaiting deposit and Past due lists.
+- [x] Calm palette: slate buttons, green approve/pay, red only for overdue, failed, cancel and delete; red fills and thick red borders removed.
+- [x] Awaiting deposit and Past due lists use one main action plus More and fit phone widths; Clear filters added.
+- [ ] Carry the one-main-action-plus-More pattern and dot pills to Billing.
 - [ ] Case-study walkthrough videos (quote request to automatic invoice) - waiting on the owner's choice of format.
 - [ ] Check Billing, Reports and Settings screens at tablet widths (not reviewed in Phase 1).
 - [ ] Top bar wordmark typography and the sign-in screen restyle.

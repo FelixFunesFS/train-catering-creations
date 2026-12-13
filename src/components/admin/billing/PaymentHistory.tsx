@@ -78,14 +78,14 @@ function getStatusBadge(status: string, failedReason?: string | null) {
 
   // "Declined" badge for any failed/voided tx with bank decline indicators
   if (looksLikeDecline) {
-    return <Badge variant="outline" className="bg-red-500/10 text-red-700 border-red-200">Declined</Badge>;
+    return <Badge variant="outline" className="text-destructive border-destructive/30">Declined</Badge>;
   }
 
   const variants: Record<string, { label: string; className: string }> = {
     completed: { label: 'Completed', className: 'bg-emerald-500/10 text-emerald-700 border-emerald-200' },
     succeeded: { label: 'Succeeded', className: 'bg-emerald-500/10 text-emerald-700 border-emerald-200' },
     pending: { label: 'Pending', className: 'text-amber-700' },
-    failed: { label: 'Failed', className: 'bg-destructive/10 text-destructive border-destructive/20' },
+    failed: { label: 'Failed', className: 'text-destructive border-destructive/20' },
     voided: { label: 'Voided', className: 'bg-muted text-muted-foreground border-border' },
   };
   const v = variants[status] || { label: status, className: 'bg-muted text-muted-foreground border-border' };
@@ -220,7 +220,7 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
             return (
               <div className="space-y-2">
                 {over > 0 && (
-                  <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+                  <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm">
                     <p className="font-semibold text-destructive">Overpaid by {formatCurrency(over)}</p>
                     <p className="text-muted-foreground mt-1">The customer paid more than the invoice total. Nothing was refunded automatically. Refund the extra in Stripe, or note it as a credit for the customer.</p>
                   </div>
@@ -341,10 +341,10 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                       {failedTransactions.map((tx) => (
                         <div 
                           key={tx.id} 
-                          className="flex items-start gap-4 p-4 border border-red-200 bg-red-50/50 rounded-lg"
+                          className="flex items-start gap-4 p-4 border border-destructive/30 rounded-lg"
                         >
-                          <div className="flex-shrink-0 p-2 bg-red-100 rounded-full">
-                            <X className="h-4 w-4 text-red-600" />
+                          <div className="flex-shrink-0 p-2 bg-muted rounded-full">
+                            <X className="h-4 w-4 text-destructive" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
@@ -357,7 +357,7 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                               {getStatusBadge(tx.status, (tx as any).failed_reason)}
                             </div>
                             {(tx as any).failed_reason && (
-                              <p className="text-xs text-red-600 mt-1.5 bg-red-50 rounded px-2 py-1">
+                              <p className="text-xs text-destructive mt-1.5 rounded px-2 py-1">
                                 {(tx as any).failed_reason}
                               </p>
                             )}

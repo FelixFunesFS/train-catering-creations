@@ -302,6 +302,8 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
   }, [eventsWithInvoices, attention.overdue, snapshots, showPast, search, statusFilter]);
 
   const [logEvent, setLogEvent] = useState<EventWithInvoice | null>(null);
+  const filtersActive = !!search || statusFilter !== 'all' || serviceTypeFilter !== 'all' || sortBy !== 'date' || sortOrder !== 'asc';
+  const clearFilters = () => { setSearch(''); setStatusFilter('all'); setServiceTypeFilter('all'); setSortBy('date'); setSortOrder('asc'); };
   const daysBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / 86400000);
 
   // Pagination for list view (15 per page)
@@ -425,8 +427,8 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
           </AttentionPanel>
         )}
         {openPanel === 'awaiting' && (
-          <AttentionPanel title="Awaiting deposit" description="Approved, upcoming, nothing paid yet, and the first payment date has passed. Pay, remind, change the date, or cancel." onClose={() => setPanel(null)}>
-            <div className="grid gap-3 md:grid-cols-2">
+          <AttentionPanel title="Awaiting deposit" description="Approved, upcoming, nothing paid yet, and the first payment date has passed. Take the payment, or open More to remind, set a new date or open the event." onClose={() => setPanel(null)}>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {attention.awaiting.map(event => {
                 const invoice = event.invoice!;
                 const snap = snapshots.get(invoice.id)!;
@@ -435,34 +437,23 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                 const untilEvent = daysBetween(today, parseDateFromLocalString(event.event_date));
                 const lastContact = invoice.last_customer_interaction;
                 return (
-                  <div key={event.id} className="flex flex-col p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
-                    <div className="flex flex-wrap justify-between gap-2 mb-2">
+                  <div key={event.id} className="flex min-w-0 flex-col p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
+                    <div className="flex justify-between gap-3 mb-2">
                       <div className="min-w-0">
                         <p className="font-medium truncate">{event.contact_name}</p>
                         <p className="text-sm text-muted-foreground truncate">{event.event_name}</p>
                         <p className="text-sm mt-1"><span className="text-muted-foreground">Event Date:</span> <span className="font-medium">{format(parseDateFromLocalString(event.event_date), 'EEE, MMM d, yyyy')}</span></p>
                       </div>
-                      <span className="font-semibold">{formatCurrency(snap.balanceCents)}</span>
+                      <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(snap.balanceCents)}</span>
                     </div>
-                    <div className="flex flex-wrap gap-1.5 mb-3 text-xs">
-                      <Badge variant="outline" className="border-destructive/30 text-destructive">Payment late {lateDays} day{lateDays === 1 ? '' : 's'}</Badge>
-                      <Badge variant="outline">{untilEvent === 0 ? 'Event today' : `Event in ${untilEvent} day${untilEvent === 1 ? '' : 's'}`}</Badge>
-                      <Badge variant="outline">{lastContact ? `Last contact ${format(new Date(lastContact), 'MMM d')}` : 'No contact logged'}</Badge>
+                    <div className="flex flex-wrap gap-1.5 mb-3">
+                      <StatusPill tone="bad">Payment late {lateDays} day{lateDays === 1 ? '' : 's'}</StatusPill>
+                      <StatusPill>{untilEvent === 0 ? 'Event today' : `Event in ${untilEvent} day${untilEvent === 1 ? '' : 's'}`}</StatusPill>
+                      <StatusPill>{lastContact ? `Last contact ${format(new Date(lastContact), 'MMM d')}` : 'No contact logged'}</StatusPill>
                     </div>
-                    <div className="mt-auto flex flex-wrap gap-2">
-                      <Button size="sm" className="h-10 text-xs gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90"
-                        onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
-                        <CreditCard className="h-4 w-4" /> Take Payment
-                      </Button>
-                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => handleOpenReminderDialog(e, event)}>
-                        <DollarSign className="h-4 w-4" /> Remind
-                      </Button>
-                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
-                        <StickyNote className="h-4 w-4" /> Log / Arrange Date
-                      </Button>
-                      <Button variant="ghost" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => { e.stopPropagation(); navigate(`/admin/event/${event.id}`); }}>
-                        <Eye className="h-4 w-4" /> Manage / Cancel
-                      </Button>
+                    <div className="mt-auto grid grid-cols-2 gap-2 pt-3 border-t">
+                      {renderPrimary(event, 'card')}
+                      <EventRowMenu layout="card" title={event.contact_name} actions={rowActions(event)} />
                     </div>
                   </div>
                 );
@@ -471,29 +462,22 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
           </AttentionPanel>
         )}
         {openPanel === 'overdue' && (
-          <AttentionPanel title="Past due" description="Past events that still owe money. Record a payment, send a reminder, or log an arrangement." onClose={() => setPanel(null)}>
-            <div className="grid gap-3 md:grid-cols-2">
+          <AttentionPanel title="Past due" description="Past events that still owe money. Take the payment, or open More to remind or log an arrangement." onClose={() => setPanel(null)}>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {attention.overdue.map(event => {
                 const invoice = event.invoice!;
                 const snap = snapshots.get(invoice.id);
                 return (
-                  <div key={event.id} className="flex flex-col p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
+                  <div key={event.id} className="flex min-w-0 flex-col p-4 border rounded-lg bg-card cursor-pointer" onClick={() => navigate(`/admin/event/${event.id}`)}>
                     <div className="mb-2 min-w-0">
                       <p className="font-medium truncate">{event.contact_name}</p>
-                      <p className="text-sm text-muted-foreground truncate">{event.event_name} · Event Date: <span className="text-foreground font-medium">{format(parseDateFromLocalString(event.event_date), 'MMM d, yyyy')}</span></p>
+                      <p className="text-sm text-muted-foreground truncate">{event.event_name}</p>
+                      <p className="text-sm mt-1"><span className="text-muted-foreground">Event Date:</span> <span className="font-medium">{format(parseDateFromLocalString(event.event_date), 'EEE, MMM d, yyyy')}</span></p>
                     </div>
                     {snap && <div className="mb-3 rounded-md bg-muted/40 px-3 py-2"><PaymentSnapshotCompact snapshot={snap} eventDate={event.event_date} overdue={getOverdueInfo(snap, invoice.workflow_status, event.event_date)} /></div>}
-                    <div className="mt-auto flex flex-wrap gap-2">
-                      <Button size="sm" className="h-10 text-xs gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90"
-                        onClick={(e) => { e.stopPropagation(); setPaymentInvoiceId(invoice.id); }}>
-                        <CreditCard className="h-4 w-4" /> Record Payment
-                      </Button>
-                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => handleOpenReminderDialog(e, event)}>
-                        <DollarSign className="h-4 w-4" /> Remind
-                      </Button>
-                      <Button variant="outline" size="sm" className="h-10 text-xs gap-1.5 px-3" onClick={(e) => { e.stopPropagation(); setLogEvent(event); }}>
-                        <StickyNote className="h-4 w-4" /> Log / Arrange Date
-                      </Button>
+                    <div className="mt-auto grid grid-cols-2 gap-2 pt-3 border-t">
+                      {renderPrimary(event, 'card')}
+                      <EventRowMenu layout="card" title={event.contact_name} actions={rowActions(event)} />
                     </div>
                   </div>
                 );
@@ -598,6 +582,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
               setSortBy={setSortBy}
               sortOrder={sortOrder}
               setSortOrder={setSortOrder}
+              onClear={filtersActive ? clearFilters : undefined}
             />
           </div>
         )}
@@ -626,7 +611,12 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : (viewMode === 'list' ? !listEvents.length : !eventsWithInvoices?.length) ? (
-              <p className="text-center py-8 text-muted-foreground">No events found</p>
+              <div className="flex flex-col items-center gap-3 py-8 text-center text-muted-foreground">
+                <p>{viewMode === 'list' && filtersActive ? 'No events match your search or filters.' : 'No events found'}</p>
+                {viewMode === 'list' && filtersActive && (
+                  <Button variant="outline" size="sm" className="h-10 gap-1.5" onClick={clearFilters}><X className="h-4 w-4" /> Clear filters</Button>
+                )}
+              </div>
             ) : viewMode === 'week' ? (
               <EventWeekView 
                 events={eventsWithInvoices} 
@@ -642,14 +632,14 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
             ) : (
               <>
               {/* Phone and tablet (below 1024px): cards, two-up from 768px */}
-              <div className="grid gap-3 md:grid-cols-2 lg:hidden">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
                 {paginatedEvents.map((event) => {
                   const invoice = event.invoice;
                   
                   return (
                     <div
                       key={event.id}
-                      className="flex flex-col p-4 border rounded-lg bg-card active:bg-muted/50 transition-colors cursor-pointer"
+                      className="flex min-w-0 flex-col p-4 border rounded-lg bg-card active:bg-muted/50 transition-colors cursor-pointer"
                       onClick={() => navigate(`/admin/event/${event.id}`)}
                     >
                       <div className="flex justify-between items-start mb-2">

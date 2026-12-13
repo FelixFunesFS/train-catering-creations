@@ -32,7 +32,7 @@ function getStatusBadge(status: string) {
     payment_pending: { label: 'Payment Pending', className: 'text-orange-700' },
     partially_paid: { label: 'Partially Paid', className: 'bg-purple-500/10 text-purple-700' },
     paid: { label: 'Paid', className: 'bg-emerald-500/10 text-emerald-700' },
-    overdue: { label: 'Overdue', className: 'bg-destructive/10 text-destructive' },
+    overdue: { label: 'Overdue', className: 'text-destructive' },
     cancelled: { label: 'Cancelled', className: 'bg-muted text-muted-foreground' },
   };
   const v = variants[status] || { label: status, className: 'bg-muted text-muted-foreground' };
@@ -284,7 +284,7 @@ export function PaymentList() {
                 {/* Next Milestone Due */}
                 {nextMilestone && balanceRemaining > 0 && (
                   <div className={`flex items-center gap-3 p-3 rounded-lg ${
-                    milestoneOverdue ? 'bg-destructive/10' : 
+                    milestoneOverdue ? 'border border-destructive/30' : 
                     milestoneDueToday ? 'bg-muted/50' : 
                     'bg-muted/50'
                   }`}>

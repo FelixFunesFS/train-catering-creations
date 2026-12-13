@@ -17,7 +17,7 @@ export function PaymentAlertBanners({ invoiceId, invoiceTotal }: { invoiceId?: s
   return (
     <div className="space-y-2">
       {over > 0 && (
-        <div className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
+        <div className="flex gap-2 rounded-md border border-destructive/40 p-3 text-sm">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-destructive" />
           <div>
             <p className="font-semibold text-destructive">Overpaid by {fmt(over)}</p>

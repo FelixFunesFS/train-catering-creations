@@ -95,7 +95,7 @@ export function EmailPreview({
               </div>
             </div>
           ) : error ? (
-            <div className="flex items-center justify-center h-64 border rounded-lg bg-destructive/10">
+            <div className="flex items-center justify-center h-64 border rounded-lg">
               <div className="text-center p-4">
                 <p className="text-destructive font-medium mb-2">Failed to load preview</p>
                 <p className="text-sm text-muted-foreground mb-4">{error}</p>

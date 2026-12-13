@@ -53,7 +53,7 @@ export function AdminApproveButton({ invoiceId, quoteId, customerName, className
 
   return (
     <>
-      <Button size="sm" className={`h-10 text-xs font-medium gap-1.5 px-3 ${className}`}
+      <Button size="sm" className={`h-10 text-xs font-medium gap-1.5 px-3 bg-success text-success-foreground hover:bg-success/90 ${className}`}
         onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
         <CheckCircle2 className="h-4 w-4" /> Approve
       </Button>

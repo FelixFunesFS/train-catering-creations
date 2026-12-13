@@ -41,7 +41,7 @@ const statusColors: Record<string, string> = {
   approved: 'border-l-green-500 bg-green-500/5',
   confirmed: 'border-l-emerald-500 bg-emerald-500/5',
   completed: 'border-l-gray-500 bg-gray-500/5',
-  cancelled: 'border-l-red-500 bg-red-500/5',
+  cancelled: 'border-l-destructive',
 };
 
 function EventCard({ event, onClick }: { event: EventWithInvoice; onClick: () => void }) {
@@ -52,7 +52,7 @@ function EventCard({ event, onClick }: { event: EventWithInvoice; onClick: () =>
     <div
       onClick={onClick}
       className={`p-2 rounded border-l-4 cursor-pointer hover:bg-muted/40 transition-colors ${
-        overdue ? 'border-l-destructive bg-destructive/5' : statusColors[event.workflow_status] || 'border-l-gray-300 bg-muted/20'
+        overdue ? 'border-l-destructive' : statusColors[event.workflow_status] || 'border-l-gray-300 bg-muted/20'
       }`}
     >
       {overdue && <OverdueBadge className="mb-1 text-[10px] px-1.5 py-0" />}

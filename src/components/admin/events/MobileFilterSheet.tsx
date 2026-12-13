@@ -107,7 +107,7 @@ export function MobileFilterSheet(p: Props) {
           </section>
         </div>
         <DrawerFooter className="flex-row gap-2">
-          <Button variant="outline" className="flex-1 h-11" onClick={reset} disabled={activeCount === 0}>Reset</Button>
+          <Button variant="outline" className="flex-1 h-11" onClick={reset} disabled={activeCount === 0}>Clear filters</Button>
           <Button className="flex-1 h-11" onClick={() => setOpen(false)}>Done</Button>
         </DrawerFooter>
       </DrawerContent>

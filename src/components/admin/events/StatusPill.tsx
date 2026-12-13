@@ -33,7 +33,7 @@ export function StatusPill({ tone = 'neutral', title, className, children }: Sta
       title={title}
       className={cn(
         'inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-        tone === 'bad' ? 'border-destructive/40 text-destructive' : 'text-foreground',
+        tone === 'bad' ? 'text-destructive' : 'text-foreground',
         className,
       )}
     >

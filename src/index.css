@@ -1045,3 +1045,49 @@ html {
 .admin-flat :is(button, a)[class*="hover:scale-"] {
   transform: none !important;
 }
+
+/* Admin: calm palette. Brand red belongs to the public site; here everyday controls are deep slate, approve and pay are green,
+   and red is kept for overdue, failed, cancel and delete. Set on <body>, so dialogs, sheets and menus follow. */
+.admin-flat {
+  --primary: 220 26% 18%;
+  --primary-light: 220 16% 40%;
+  --primary-dark: 220 30% 12%;
+  --primary-glow: 220 26% 18%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 220 20% 35%;
+  --destructive: 0 72% 42%;
+  --gradient-ruby-primary: none;
+  --gradient-ruby-accent: none;
+  --gradient-ruby-subtle: none;
+}
+.dark .admin-flat {
+  --primary: 220 14% 90%;
+  --primary-light: 220 14% 96%;
+  --primary-dark: 220 12% 78%;
+  --primary-glow: 220 14% 90%;
+  --primary-foreground: 220 25% 12%;
+  --ring: 220 14% 75%;
+  --destructive: 0 84% 68%;
+}
+/* Solid fill for the main button now that its gradient is off. Element-level specificity: beats the browser reset, loses to any colour utility. */
+:is(button, a, span, div):where(.admin-flat :is(.bg-gradient-ruby-primary, .bg-gradient-primary, .neumorphic-button-primary)) {
+  background-color: hsl(var(--primary));
+}
+:is(button, a):where(.admin-flat :is(.bg-gradient-ruby-primary, .bg-gradient-primary, .neumorphic-button-primary):hover) {
+  background-color: hsl(var(--primary) / 0.88);
+}
+.dark .admin-flat .bg-gradient-ruby-primary.text-white {
+  color: hsl(var(--primary-foreground));
+}
+/* Outline buttons: a hairline neutral border instead of the public site's 2px red one. */
+.admin-flat :is(button, a).border-2.border-primary {
+  border-width: 1px;
+  border-color: hsl(var(--border));
+}
+.admin-flat :is(button, a).border-primary.text-primary {
+  color: hsl(var(--foreground));
+}
+.admin-flat :is(button, a).border-primary.hover\:text-white:hover {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}

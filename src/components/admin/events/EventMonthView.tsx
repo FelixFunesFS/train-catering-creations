@@ -235,7 +235,7 @@ export function EventMonthView({ events, currentDate, onEventClick }: EventMonth
                       <div
                         key={event.id}
                         onClick={() => setSelectedEvent(event)}
-                        className={`p-3 rounded-lg border cursor-pointer transition-colors ${overdueOf(event) ? 'border-destructive/40 bg-destructive/5 hover:bg-destructive/10' : 'bg-muted/20 hover:bg-muted/40'}`}
+                        className={`p-3 rounded-lg border cursor-pointer transition-colors ${overdueOf(event) ? 'border-destructive/40 hover:bg-destructive/10' : 'bg-muted/20 hover:bg-muted/40'}`}
                       >
                         <div className="flex items-start justify-between gap-2 mb-1">
                           <div className="flex items-center gap-1.5">
