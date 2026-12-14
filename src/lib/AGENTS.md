@@ -1,1 +1,2 @@
 - A bank (ACH) transfer clearing = `payment_transactions.bank_processing_at`, read only via `src/lib/onlinePaymentState.ts` (tested); why: every checkout starts `pending`, so status or age alone mislabelled declines.
+- The estimate page request is made only through `loadEstimate` in `estimatePrefetch.ts`, started from `main.tsx`; why: asking at start-up, in parallel with the page code, shortens the wait, and the early answer must be used once so refreshes stay live.
