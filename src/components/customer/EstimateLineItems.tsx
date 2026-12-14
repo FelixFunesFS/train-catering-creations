@@ -20,6 +20,10 @@ interface EstimateLineItemsProps {
   total: number;
 }
 
+/** Items typed on separate lines in the editor read as one comma-separated list. */
+const listText = (text: string) =>
+  text.split(/\s*\n+\s*/).map((part) => part.replace(/,$/, '')).filter(Boolean).join(', ');
+
 export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: EstimateLineItemsProps) {
   // Sort line items by sort_order first, then created_at for stable ordering
   // This matches the email template and admin view ordering
@@ -42,8 +46,8 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
 
   return (
     <div className="space-y-4">
-      {/* One plain list in the saved order. The dish name leads each row; what is in it and how the price was
-          reached share one quiet second line; only totals are bold. */}
+      {/* One plain list in the saved order. The dish name and what is in it sit on the left; the price and how it
+          was reached (guests × rate) sit together on the right; only totals are bold. */}
       <div>
         {sortedLineItems.map((item) => (
           <div
@@ -52,20 +56,18 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
           >
             <div className="flex-1 min-w-0">
               <p className="text-[15px] font-medium leading-snug text-foreground">{item.title}</p>
-              {(item.description || item.quantity > 1 || item.category === 'dietary') && (
-                <p className="max-w-prose text-sm leading-snug text-muted-foreground">
-                  {item.description}
-                  {(item.quantity > 1 || item.category === 'dietary') && (
-                    <span className="whitespace-nowrap tabular-nums">
-                      {item.description ? ' · ' : ''}{item.quantity} × {formatCurrency(item.unit_price)}
-                    </span>
-                  )}
+              {item.description && (
+                <p className="max-w-prose text-sm leading-snug text-muted-foreground">{listText(item.description)}</p>
+              )}
+            </div>
+            <div className="shrink-0 text-right tabular-nums whitespace-nowrap">
+              <p className="text-[15px] leading-snug text-foreground">{formatCurrency(item.total_price)}</p>
+              {(item.quantity > 1 || item.category === 'dietary') && (
+                <p className="text-xs leading-snug text-muted-foreground">
+                  {item.quantity} × {formatCurrency(item.unit_price)}
                 </p>
               )}
             </div>
-            <p className="text-[15px] leading-snug text-foreground whitespace-nowrap tabular-nums">
-              {formatCurrency(item.total_price)}
-            </p>
           </div>
         ))}
       </div>

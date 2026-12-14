@@ -88,7 +88,7 @@ export function EventOverview({ quote, className = '' }: EventOverviewProps) {
         <span className="block">
           {phoneLink ? <a href={phoneLink} className={`${link} font-medium`}>{quote.phone}</a> : <span className="font-medium">{quote.phone}</span>}
         </span>
-        <span className="block truncate text-navy-foreground/70">
+        <span className="block truncate text-navy-foreground/70" title={quote.email}>
           {emailLink ? <a href={emailLink} className={link}>{quote.email}</a> : quote.email}
         </span>
       </Fact>

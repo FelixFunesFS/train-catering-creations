@@ -127,7 +127,7 @@ export function PaymentCard({
   // Fully paid state
   if (remaining <= 0) {
     return (
-      <Card className="border-border">
+      <Card className="border-border lg:rounded-none lg:border-0 lg:bg-transparent">
         <CardContent className="pt-6 space-y-4">
           <div className="text-center space-y-2">
             <PartyPopper className="h-10 w-10 text-emerald-600 mx-auto" />
@@ -165,7 +165,7 @@ export function PaymentCard({
   }
 
   return (
-    <Card className="border-border">
+    <Card className="border-border lg:rounded-none lg:border-0 lg:bg-transparent">
       <CardHeader className="pb-4 lg:p-5 lg:pb-3">
         <CardTitle className="flex items-center gap-2 lg:text-lg">
           {showPaymentActions ? (

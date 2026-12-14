@@ -213,9 +213,6 @@ export function CustomerEstimateView() {
             <button type="button" className={jumpLink} onClick={() => jumpTo('payment')}>Payment</button>
             <button type="button" className={jumpLink} onClick={openTerms}>Terms</button>
           </div>
-          <p className="shrink-0 text-sm text-navy-foreground/70">
-            Total <span className="ml-1 font-semibold tabular-nums text-navy-foreground">{formatCurrency(invoice.total_amount)}</span>
-          </p>
         </div>
       </nav>
 
@@ -252,12 +249,12 @@ export function CustomerEstimateView() {
 
       <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:pt-6 lg:pb-0`}>
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-12 lg:items-start">
-          {/* From lg the summary column (decision, PDF, payment plan) stays in view under the slim bar (48px + 16px gap);
-              on a short screen it scrolls on its own. */}
-          <aside className="max-lg:contents lg:sticky lg:top-16 lg:max-h-[calc(100vh-80px)] lg:overflow-y-auto lg:overscroll-contain lg:flex lg:flex-col lg:gap-4 lg:[&>*]:shrink-0">
+          {/* From lg the summary column is one panel (decision, PDF link, payment plan split by a hairline) that stays
+              in view under the slim bar (48px + 16px gap); on a short screen it scrolls on its own. The total lives here only. */}
+          <aside className="max-lg:contents lg:sticky lg:top-16 lg:max-h-[calc(100vh-80px)] lg:overflow-y-auto lg:overscroll-contain lg:flex lg:flex-col lg:rounded-lg lg:border lg:border-border lg:bg-card lg:[&>*]:shrink-0">
             {/* Decision bar: stays within thumb reach on phones and tablets, sits at the top of the summary column from lg */}
             {isActionable && (
-              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-3 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-4">
+              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-3 lg:p-5 lg:pb-2">
                 <div className="mx-auto flex w-full max-w-xl items-baseline justify-between gap-3">
                   <span className="text-sm text-muted-foreground">Estimate total</span>
                   <span className="text-lg lg:text-2xl font-semibold tabular-nums text-foreground">{formatCurrency(invoice.total_amount)}</span>
@@ -269,7 +266,7 @@ export function CustomerEstimateView() {
               </div>
             )}
 
-            <div className="max-lg:order-8">
+            <div className="max-lg:order-8 lg:px-3 lg:py-1.5">
               <DownloadPdfButton
                 invoiceId={invoice.id}
                 invoiceNumber={invoice.invoice_number}
@@ -278,7 +275,7 @@ export function CustomerEstimateView() {
               />
             </div>
 
-            <div id="payment" className={`scroll-mt-20 lg:scroll-mt-16 ${showPaymentFirst ? 'max-lg:order-2 lg:order-first' : 'max-lg:order-4'}`}>
+            <div id="payment" className={`scroll-mt-20 lg:scroll-mt-16 empty:hidden ${showPaymentFirst ? 'max-lg:order-2 lg:order-first lg:border-b lg:border-border' : 'max-lg:order-4 lg:border-t lg:border-border'}`}>
               <PaymentCard
                 invoiceId={invoice.id}
                 totalAmount={invoice.total_amount}

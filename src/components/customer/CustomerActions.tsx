@@ -93,10 +93,10 @@ export function DownloadPdfButton({
 
   return (
     <Button 
-      variant="outline" 
+      variant="ghost" 
       onClick={handleDownloadPdf} 
       disabled={isDownloading} 
-      className="w-full"
+      className="w-full text-muted-foreground hover:text-foreground"
     >
       {isDownloading ? (
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
