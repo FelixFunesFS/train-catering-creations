@@ -25,7 +25,7 @@ export async function saveAgreedDueDate(opts: {
     .update({ due_date: newDate, is_due_now: false }).eq('id', milestone.id);
   if (error) throw error;
   if (quoteId) {
-    const label = getMilestoneLabel(milestone.milestone_type as any) || milestone.milestone_type;
+    const label = getMilestoneLabel(milestone.milestone_type) || milestone.milestone_type;
     const from = milestone.due_date ? format(parseDateFromLocalString(milestone.due_date), 'MMM d, yyyy') : 'due now';
     const to = format(parseDateFromLocalString(newDate), 'MMM d, yyyy');
     await supabase.from('admin_notes').insert({
@@ -74,7 +74,7 @@ export function AdjustDueDateDialog({ open, onOpenChange, milestone, quoteId, in
   });
 
   const invalid = !date || date < todayStr();
-  const label = milestone ? getMilestoneLabel(milestone.milestone_type as any) || milestone.milestone_type : '';
+  const label = milestone ? getMilestoneLabel(milestone.milestone_type) || milestone.milestone_type : '';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

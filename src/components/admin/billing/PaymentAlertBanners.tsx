@@ -7,7 +7,7 @@ const fmt = (c: number) => (c / 100).toLocaleString('en-US', { style: 'currency'
 /** Admin-only payment warnings (overpaid / duplicate / online payment processing). Renders nothing when all clear. */
 export function PaymentAlertBanners({ invoiceId, invoiceTotal }: { invoiceId?: string; invoiceTotal?: number | null }) {
   const { data: transactions } = usePaymentTransactions(invoiceId);
-  const txs = (transactions || []) as any[];
+  const txs = transactions || [];
   if (!invoiceId || txs.length === 0) return null;
   const over = getOverpaymentCents(txs, invoiceTotal);
   const dup = hasPossibleDuplicatePayment(txs);

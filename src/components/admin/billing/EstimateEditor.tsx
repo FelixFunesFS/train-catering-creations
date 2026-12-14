@@ -248,7 +248,7 @@ export function EstimateEditor({ invoice, onClose }: EstimateEditorProps) {
         discount_amount: amount,
         discount_type: type,
         discount_description: description,
-      } as any,
+      },
     });
   };
 
@@ -259,7 +259,7 @@ export function EstimateEditor({ invoice, onClose }: EstimateEditorProps) {
         discount_amount: 0,
         discount_type: null,
         discount_description: null,
-      } as any,
+      },
     });
   };
 
@@ -300,11 +300,11 @@ export function EstimateEditor({ invoice, onClose }: EstimateEditorProps) {
                 <Leaf className="h-3 w-3" /> Vegetarian Portions: {invoice.guest_count_with_restrictions} guests
               </p>
             )}
-            {(invoice as any).vegetarian_entrees && Array.isArray((invoice as any).vegetarian_entrees) && (invoice as any).vegetarian_entrees.length > 0 && (
+            {Array.isArray(invoice.vegetarian_entrees) && invoice.vegetarian_entrees.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 text-green-600 dark:text-green-400">
                 <Leaf className="h-3 w-3" />
                 <span className="text-xs">Vegetarian Entrées:</span>
-                {(invoice as any).vegetarian_entrees.map((entree: string, idx: number) => (
+                {(invoice.vegetarian_entrees as string[]).map((entree: string, idx: number) => (
                   <span key={idx} className="text-xs bg-green-100 dark:bg-green-900 px-1.5 py-0.5 rounded border border-green-300 dark:border-green-700">
                     {entree.split('-').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
                   </span>

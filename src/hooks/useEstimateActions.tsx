@@ -229,7 +229,7 @@ export function useEstimateActions({
     if (!invoiceId) return;
     await updateInvoice.mutateAsync({
       invoiceId,
-      updates: { discount_amount: amount, discount_type: type, discount_description: description } as any,
+      updates: { discount_amount: amount, discount_type: type, discount_description: description },
     });
   }, [updateInvoice, invoiceId]);
 
@@ -238,7 +238,7 @@ export function useEstimateActions({
     if (!invoiceId) return;
     await updateInvoice.mutateAsync({
       invoiceId,
-      updates: { discount_amount: 0, discount_type: null, discount_description: null } as any,
+      updates: { discount_amount: 0, discount_type: null, discount_description: null },
     });
   }, [updateInvoice, invoiceId]);
 

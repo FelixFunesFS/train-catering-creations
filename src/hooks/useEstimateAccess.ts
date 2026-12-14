@@ -69,10 +69,10 @@ export function useEstimateAccess(accessToken: string) {
       }
 
       const result = data[0];
-      const invoice = result.invoice as any;
-      const quote = result.quote as any;
-      const lineItems = (result.line_items || []) as any[];
-      const milestones = (result.milestones || []) as any[];
+      const invoice = result.invoice as unknown as Tables<'invoices'>;
+      const quote = result.quote as unknown as Tables<'quote_requests'>;
+      const lineItems = (result.line_items || []) as unknown as Tables<'invoice_line_items'>[];
+      const milestones = (result.milestones || []) as unknown as Tables<'payment_milestones'>[];
       const totalPaid = result.total_paid as number | null;
       const payments = (((result as any).payments) || []) as any[];
       
@@ -91,7 +91,7 @@ export function useEstimateAccess(accessToken: string) {
         phone: quote.phone || '',
         workflow_status: quote.workflow_status || 'draft',
         vegetarian_entrees: quote.vegetarian_entrees || [],
-      };
+      } as Tables<'quote_requests'>;
       
       setEstimateData({
         invoice,
@@ -106,7 +106,7 @@ export function useEstimateAccess(accessToken: string) {
         .from('invoices')
         .update({
           estimate_viewed_at: new Date().toISOString(),
-          estimate_viewed_count: (invoice.estimate_viewed_count || 0) + 1,
+          estimate_viewed_count: ((invoice as { estimate_viewed_count?: number | null }).estimate_viewed_count || 0) + 1,
           last_customer_interaction: new Date().toISOString()
         })
         .eq('id', invoice.id);

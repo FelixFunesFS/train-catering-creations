@@ -214,8 +214,8 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
           )}
 
           {transactions && invoice && (() => {
-            const over = getOverpaymentCents(transactions as any, invoice.total_amount);
-            const dup = hasPossibleDuplicatePayment(transactions as any);
+            const over = getOverpaymentCents(transactions, invoice.total_amount);
+            const dup = hasPossibleDuplicatePayment(transactions);
             const processing = pendingTransactions.filter(t => t.payment_method === 'stripe');
             return (
               <div className="space-y-2">
@@ -296,7 +296,7 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                                   {formatPaymentMethod(tx.payment_method)} • {tx.customer_email}
                                 </p>
                               </div>
-                              {getStatusBadge(tx.status, (tx as any).failed_reason)}
+                              {getStatusBadge(tx.status, tx.failed_reason)}
                             </div>
                             
                             {tx.description && (
@@ -354,11 +354,11 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                                   {formatPaymentMethod(tx.payment_method)} • {tx.customer_email}
                                 </p>
                               </div>
-                              {getStatusBadge(tx.status, (tx as any).failed_reason)}
+                              {getStatusBadge(tx.status, tx.failed_reason)}
                             </div>
-                            {(tx as any).failed_reason && (
+                            {tx.failed_reason && (
                               <p className="text-xs text-destructive mt-1.5 rounded px-2 py-1">
-                                {(tx as any).failed_reason}
+                                {tx.failed_reason}
                               </p>
                             )}
                             {tx.description && (
@@ -404,7 +404,7 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                                   {formatPaymentMethod(tx.payment_method)} • {tx.customer_email}
                                 </p>
                               </div>
-                              {getStatusBadge(tx.status, (tx as any).failed_reason)}
+                              {getStatusBadge(tx.status, tx.failed_reason)}
                             </div>
                             
                             {tx.description && (
@@ -455,7 +455,7 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                                   {formatPaymentMethod(tx.payment_method)}
                                 </p>
                               </div>
-                              {getStatusBadge(tx.status, (tx as any).failed_reason)}
+                              {getStatusBadge(tx.status, tx.failed_reason)}
                             </div>
                             
                             {tx.description && (
@@ -464,16 +464,16 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                               </p>
                             )}
 
-                            {(tx as any).failed_reason && (
+                            {tx.failed_reason && (
                               <p className="text-xs text-destructive/80 mt-1.5 not-italic">
-                                <span className="font-medium">Reason:</span> {(tx as any).failed_reason}
+                                <span className="font-medium">Reason:</span> {tx.failed_reason}
                               </p>
                             )}
 
                             <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                               {getStatusIcon(tx.status)}
                               <span>
-                                {(tx as any).failed_reason && (tx as any).failed_reason.toLowerCase().includes('declined') ? 'Declined' : 'Voided'} {tx.processed_at
+                                {tx.failed_reason && tx.failed_reason.toLowerCase().includes('declined') ? 'Declined' : 'Voided'} {tx.processed_at
                                   ? format(new Date(tx.processed_at), 'MMM d, yyyy')
                                   : ''}
                               </span>

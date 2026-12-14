@@ -83,7 +83,7 @@ export function LogContactDialog({ open, onOpenChange, quoteId, invoiceId, custo
     onError: (e: any) => toast({ title: 'Could not save', description: e.message, variant: 'destructive' }),
   });
 
-  const label = milestone ? getMilestoneLabel(milestone.milestone_type as any) || milestone.milestone_type : '';
+  const label = milestone ? getMilestoneLabel(milestone.milestone_type) || milestone.milestone_type : '';
   const amount = milestone?.amount_cents != null ? `$${(milestone.amount_cents / 100).toFixed(2)}` : '';
   const dueText = milestone?.due_date ? format(parseDateFromLocalString(milestone.due_date), 'MMM d, yyyy') : 'due now';
   const dateInvalid = arrange && (!newDue || newDue < todayStr());

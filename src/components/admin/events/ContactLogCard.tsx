@@ -149,7 +149,7 @@ export function ContactLogCard({ quoteId, invoiceId }: Props) {
             <div className="space-y-1.5 rounded-md border p-3">
               <Label htmlFor="contact-new-due">Agreed on a new payment date? (optional)</Label>
               <p className="text-xs text-muted-foreground">
-                {getMilestoneLabel(nextMilestone.milestone_type as any) || nextMilestone.milestone_type} — currently {nextMilestone.due_date ? `due ${format(parseDateFromLocalString(nextMilestone.due_date), 'MMM d, yyyy')}` : 'due now'}
+                {getMilestoneLabel(nextMilestone.milestone_type) || nextMilestone.milestone_type} — currently {nextMilestone.due_date ? `due ${format(parseDateFromLocalString(nextMilestone.due_date), 'MMM d, yyyy')}` : 'due now'}
               </p>
               <Input id="contact-new-due" type="date" min={todayStr()} value={newDue} onChange={e => setNewDue(e.target.value)} className="h-11" />
             </div>

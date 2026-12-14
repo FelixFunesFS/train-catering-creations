@@ -1107,6 +1107,10 @@ body.admin-flat > #root {
 }
 
 /* Keyboard focus stays visible on the navy heading of the customer pages */
+/* The start-up styles in index.html pin every <header>; the customer pages' heading must scroll away. */
+.portal-folio header {
+  position: static;
+}
 .portal-folio .bg-navy-dark :focus-visible {
   outline-color: hsl(var(--gold));
 }

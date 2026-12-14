@@ -32,6 +32,7 @@ interface InvoiceForEvent {
   workflow_status: Database['public']['Enums']['invoice_workflow_status'];
   total_amount: number;
   notes?: string | null;
+  invoice_number?: string | null;
 }
 
 interface EventWithInvoice extends QuoteRequest {
@@ -194,7 +195,7 @@ export function EventSummaryPanel({ event, onClose, onViewFull }: EventSummaryPa
               </div>
               <div className="flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>{formatStaffTime(event.start_time) || 'TBD'}{(event as any).serving_start_time && (event as any).serving_start_time !== event.start_time && ` · Serving ${formatStaffTime((event as any).serving_start_time)}`}</span>
+                <span>{formatStaffTime(event.start_time) || 'TBD'}{event.serving_start_time && event.serving_start_time !== event.start_time && ` · Serving ${formatStaffTime(event.serving_start_time)}`}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Users className="h-3.5 w-3.5 text-muted-foreground" />
@@ -404,14 +405,14 @@ export function EventSummaryPanel({ event, onClose, onViewFull }: EventSummaryPa
           )}
 
           {/* Customer Notes - from invoice.notes */}
-          {event.invoice && (event.invoice as any).notes && (
+          {event.invoice && event.invoice.notes && (
             <>
               <Separator />
               <div className="space-y-2">
                 <h4 className="text-xs font-medium text-muted-foreground uppercase flex items-center gap-1">
                   <MessageSquare className="h-3 w-3" /> Customer Notes
                 </h4>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{(event.invoice as any).notes}</p>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{event.invoice.notes}</p>
               </div>
             </>
           )}
@@ -475,7 +476,7 @@ export function EventSummaryPanel({ event, onClose, onViewFull }: EventSummaryPa
               quoteId={event.id}
               eventName={event.event_name}
               primaryEmail={event.email}
-              invoiceNumber={(event.invoice as any).invoice_number || null}
+              invoiceNumber={event.invoice.invoice_number || null}
               totalAmount={event.invoice.total_amount || 0}
             />
           )}

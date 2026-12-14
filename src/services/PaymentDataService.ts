@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 export interface InvoicePaymentSummary {
   invoice_id: string;
   invoice_number: string | null;
+  vegetarian_entrees?: unknown;
   total_amount: number;
   subtotal: number;
   tax_amount: number | null;

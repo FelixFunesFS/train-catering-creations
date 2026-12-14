@@ -243,7 +243,7 @@ function transformToStaffEvent(
 async function fetchLineItemsForEvents(eventIds: string[]): Promise<Record<string, StaffLineItem[]>> {
   // First get invoice IDs for these events
   // Staff can't read invoices directly (they hold prices); this returns only the event link.
-  const { data: invoices, error: invError } = await (supabase.rpc as any)('get_staff_invoice_links', { _quote_ids: eventIds }) as {
+  const { data: invoices, error: invError } = await supabase.rpc('get_staff_invoice_links', { _quote_ids: eventIds }) as {
     data: { id: string; quote_request_id: string | null }[] | null; error: unknown;
   };
 

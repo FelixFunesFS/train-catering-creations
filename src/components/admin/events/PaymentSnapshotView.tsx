@@ -32,7 +32,7 @@ function dueText(s: PaymentSnapshot, eventDate?: string | null) {
     const days = Math.round((parseDateFromLocalString(eventDate).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
     if (days <= 14 && (n.isDueNow || !n.dueDate || isPastDate(n.dueDate))) return `Full payment: ${money(s.balanceCents)} due now`;
   }
-  const label = getMilestoneLabel(n.type as any) || n.type;
+  const label = getMilestoneLabel(n.type) || n.type;
   if (n.isDueNow || !n.dueDate) return `${label}: ${money(n.remainingCents)} due now`;
   return `${label}: ${money(n.remainingCents)} due ${format(parseDateFromLocalString(n.dueDate), 'MMM d')}`;
 }

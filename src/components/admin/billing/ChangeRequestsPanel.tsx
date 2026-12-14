@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { useChangeRequests, useUpdateChangeRequest } from '@/hooks/useChangeRequests';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { AlertCircle, CheckCircle, Clock, Eye, MessageSquare, XCircle, Loader2 } from 'lucide-react';
+import { CheckCircle, ChevronDown, Clock, Eye, XCircle, Loader2 } from 'lucide-react';
 
 import { Json } from '@/integrations/supabase/types';
 import { useUnlockPricing } from '@/components/admin/pricing/PricingAssistant';
@@ -32,6 +32,7 @@ export function ChangeRequestsPanel() {
   
   const [selectedRequest, setSelectedRequest] = useState<ChangeRequest | null>(null);
   const [adminResponse, setAdminResponse] = useState('');
+  const [showResolved, setShowResolved] = useState(false);
   const unlockPricing = useUnlockPricing();
   const { toast } = useToast();
 
@@ -75,9 +76,9 @@ export function ChangeRequestsPanel() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Badge variant="outline" className="text-yellow-700"><Clock className="h-3 w-3 mr-1" />Pending</Badge>;
+        return <Badge variant="outline" ><Clock className="h-3 w-3 mr-1" />Pending</Badge>;
       case 'approved':
-        return <Badge variant="outline" className="bg-green-500/10 text-green-700"><CheckCircle className="h-3 w-3 mr-1" />Approved</Badge>;
+        return <Badge variant="outline" ><CheckCircle className="h-3 w-3 mr-1 text-success" />Approved</Badge>;
       case 'rejected':
         return <Badge variant="outline" className="text-destructive"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>;
       default:
@@ -133,47 +134,40 @@ export function ChangeRequestsPanel() {
     </Card>
   );
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  // Nothing to review and nothing on record: take no room above the invoices.
+  if (isLoading || !requests?.length) return null;
 
   return (
-    <div className="space-y-6">
-      {/* Pending Requests */}
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <AlertCircle className="h-5 w-5 text-yellow-600" />
-          <h2 className="text-lg font-semibold">Pending Requests</h2>
-          {pendingRequests.length > 0 && (
-            <Badge variant="destructive">{pendingRequests.length}</Badge>
-          )}
-        </div>
-        
-        {pendingRequests.length === 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
-              <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p>No pending change requests</p>
-            </CardContent>
-          </Card>
-        ) : (
+    <div className="space-y-4">
+      {pendingRequests.length > 0 && (
+        <section aria-labelledby="change-requests-heading">
+          <h2 id="change-requests-heading" className="mb-3 text-sm font-semibold">
+            Change requests to review
+            <span className="ml-2 font-normal text-muted-foreground tabular-nums">{pendingRequests.length}</span>
+          </h2>
           <div className="space-y-3">
             {pendingRequests.map(renderRequestCard)}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Resolved Requests */}
       {otherRequests.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold mb-4">Resolved Requests</h2>
-          <div className="space-y-3">
-            {otherRequests.map(renderRequestCard)}
-          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2 min-h-[44px] text-muted-foreground lg:min-h-0"
+            aria-expanded={showResolved}
+            onClick={() => setShowResolved(v => !v)}
+          >
+            <ChevronDown className={`mr-1 h-4 w-4 transition-transform ${showResolved ? 'rotate-180' : ''}`} />
+            {showResolved ? 'Hide' : 'Show'} answered change requests ({otherRequests.length})
+          </Button>
+          {showResolved && (
+            <div className="mt-2 space-y-3">
+              {otherRequests.map(renderRequestCard)}
+            </div>
+          )}
         </section>
       )}
 

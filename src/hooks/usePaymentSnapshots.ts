@@ -50,7 +50,7 @@ export function usePaymentSnapshots() {
         paidCents: paid,
         balanceCents: balance,
         nextMilestone: next && balance > 0
-          ? { type: next.milestone_type, dueDate: next.due_date ?? null, remainingCents: Math.min(next.remainingCents, balance), isDueNow: !!(next as any).is_due_now }
+          ? { type: next.milestone_type, dueDate: next.due_date ?? null, remainingCents: Math.min(next.remainingCents, balance), isDueNow: !!next.is_due_now }
           : null,
         recentPayments: [],
       });
