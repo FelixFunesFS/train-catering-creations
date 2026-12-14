@@ -1,3 +1,4 @@
+import { stripAutoNote } from '../../supabase/functions/_shared/customerNote';
 import { getDocumentLabel } from '@/utils/documentLabel';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -331,10 +332,10 @@ export default function EstimatePrintView() {
           </div>
 
           {/* Customer Notes */}
-          {estimate.notes && (
+          {stripAutoNote(estimate.notes) && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 avoid-break">
               <h3 className="font-semibold text-amber-800 mb-2 text-sm">📝 Notes</h3>
-              <p className="text-amber-700 text-sm">{estimate.notes}</p>
+              <p className="text-amber-700 text-sm whitespace-pre-line">{stripAutoNote(estimate.notes)}</p>
             </div>
           )}
 

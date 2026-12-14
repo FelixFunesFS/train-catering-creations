@@ -11,7 +11,7 @@ interface PortalReceiptProps {
 export function PortalReceipt({ eyebrow, title, lead, children }: PortalReceiptProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <header className="bg-navy-dark text-navy-foreground">
+      <header className="portal-heading bg-navy-dark text-navy-foreground">
         <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-8 sm:py-10">
           <p className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] text-gold">
             Soul Train's Eatery <span aria-hidden="true">·</span> Charleston's Lowcountry

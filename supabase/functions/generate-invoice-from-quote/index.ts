@@ -360,10 +360,8 @@ const handler = async (req: Request): Promise<Response> => {
         is_draft: true,
         workflow_status: 'draft',
         currency: 'usd',
-        notes: [
-          quote.special_requests ? `Customer requests: ${String(quote.special_requests).trim()}` : null,
-          `Catering service for ${quote.event_name} on ${quote.event_date}`,
-        ].filter(Boolean).join('\n\n')
+        // Customer-facing note: only the customer's own request is carried over; the caterer adds the rest by hand.
+        notes: quote.special_requests ? `Customer requests: ${String(quote.special_requests).trim()}` : null
       })
       .select()
       .single();
@@ -445,7 +443,7 @@ const handler = async (req: Request): Promise<Response> => {
         is_due_now: true,
         description: 'Full payment due immediately (rush booking)'
       }];
-    } else if (daysUntilEvent <= 30) {} else if (daysUntilEvent <= 30) {
+    } else if (daysUntilEvent <= 30) {
       // Short notice (15-30 days): 50% now (10% + 40%), 50% at 14 days before
       const finalDue = new Date(eventDate);
       finalDue.setDate(finalDue.getDate() - 14);
@@ -457,7 +455,8 @@ const handler = async (req: Request): Promise<Response> => {
           due_date: formatDateToString(finalDue), status: 'pending', is_due_now: false,
           description: 'Final balance (50%)' },
       ];
-    ys): 10% now, 40% at 30 days before, 50% at 14 days before
+    } else {
+      // Standard (31+ days): 10% now, 40% at 30 days before, 50% at 14 days before
       // Cumulative model: deposit (10%) + milestone (40%) = 50% paid by 30 days out
       const midDue = new Date(eventDate);
       midDue.setDate(midDue.getDate() - 30);
@@ -486,7 +485,7 @@ const handler = async (req: Request): Promise<Response> => {
         },
         {
           invoice_id: invoice.id,
-          milestone_type: 'BALANCE',
+          milestone_type: 'FINAL',
           percentage: 50,
           amount_cents: 0,
           due_date: formatDateToString(finalDue),

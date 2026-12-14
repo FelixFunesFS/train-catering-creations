@@ -25,6 +25,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Loader2, AlertCircle, ChevronDown } from 'lucide-react';
 import { formatDate, formatCurrency } from '@/utils/formatters';
 import { calculatePaymentProgress, type Milestone } from '@/utils/paymentFormatters';
+import { customerFacingNote } from '../../../supabase/functions/_shared/customerNote';
 import { getEstimateStatus, getPaymentStatus, getNextUnpaidMilestone } from '@/utils/statusHelpers';
 
 export function CustomerEstimateView() {
@@ -36,6 +37,15 @@ export function CustomerEstimateView() {
   const [autoActionTriggered, setAutoActionTriggered] = useState(false);
   const [shouldAutoApprove, setShouldAutoApprove] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  // Wide screens: once the navy heading has scrolled out of view, a slim summary bar takes its place.
+  const [heroEl, setHeroEl] = useState<HTMLElement | null>(null);
+  const [heroPassed, setHeroPassed] = useState(false);
+  useEffect(() => {
+    if (!heroEl) return;
+    const io = new IntersectionObserver(([entry]) => setHeroPassed(!entry.isIntersecting), { rootMargin: '-72px 0px 0px 0px' });
+    io.observe(heroEl);
+    return () => io.disconnect();
+  }, [heroEl]);
 
   // Prevent mobile "action=approve" links from re-triggering in reload/remount scenarios
   const autoApproveLockKey = useMemo(() => {
@@ -131,6 +141,9 @@ export function CustomerEstimateView() {
   const dualEntree =
     !!quote.both_proteins_available && Array.isArray(quote.proteins) && quote.proteins.length >= 2;
 
+  // Only what the caterer wrote: automatic filler and the customer's own request are left out.
+  const catererNote = customerFacingNote(invoice.notes);
+
   const estimateStatus = getEstimateStatus(invoice.workflow_status);
   const nextMilestone = getNextUnpaidMilestone(
     (milestones || []).map(m => ({
@@ -169,7 +182,23 @@ export function CustomerEstimateView() {
   // Below lg the two columns dissolve (`contents`) and `order-*` sets the reading order.
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <header className="bg-navy-dark text-navy-foreground">
+      <div
+        aria-hidden="true"
+        className={`hidden lg:block fixed inset-x-0 top-[72px] z-40 bg-navy-dark text-navy-foreground border-b border-navy-foreground/10 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${heroPassed ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}
+      >
+        <div className="mx-auto flex h-12 w-full max-w-6xl items-center gap-4 px-8">
+          <p className="min-w-0 flex-1 truncate text-sm">
+            <span className="font-elegant text-base">{quote.contact_name || `Your ${docTitle}`}</span>
+            <span className="text-navy-foreground/70"> · {quote.event_name} · {formatDate(quote.event_date)}</span>
+          </p>
+          <StatusPill tone={toneFromClasses(estimateStatus.color)}>{docTitle} {estimateStatus.label.toLowerCase()}</StatusPill>
+          <p className="shrink-0 text-sm text-navy-foreground/70">
+            Total <span className="ml-1 font-semibold tabular-nums text-navy-foreground">{formatCurrency(invoice.total_amount)}</span>
+          </p>
+        </div>
+      </div>
+
+      <header ref={setHeroEl} className="portal-heading bg-navy-dark text-navy-foreground">
         <div className="mx-auto w-full max-w-6xl px-4 lg:px-8 py-8 sm:py-10">
           <p className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] text-gold">
             Soul Train's Eatery <span aria-hidden="true">·</span> Charleston's Lowcountry
@@ -268,10 +297,10 @@ export function CustomerEstimateView() {
               </div>
             </section>
 
-            {invoice.notes && (
+            {catererNote && (
               <section aria-labelledby="portal-notes" className="max-lg:order-5 border-t border-border pt-6">
                 <h2 id="portal-notes" className={sectionTitle}>A note from Soul Train's</h2>
-                <p className="mt-3 border-l-2 border-gold pl-4 text-sm leading-relaxed text-foreground whitespace-pre-line">{invoice.notes}</p>
+                <p className="mt-3 border-l-2 border-gold pl-4 text-sm leading-relaxed text-foreground whitespace-pre-line">{catererNote}</p>
               </section>
             )}
 
@@ -309,12 +338,12 @@ export function CustomerEstimateView() {
         }}
       />
 
-      <footer className={`bg-navy-dark text-navy-foreground/75 py-5 ${isActionable ? '' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>
+      <footer className={`border-t border-border bg-gradient-to-br from-background via-muted/20 to-background text-muted-foreground py-5 ${isActionable ? '' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>
         <div className="mx-auto max-w-6xl px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-center">
           <p>© {new Date().getFullYear()} Soul Train's Eatery. Family-run in Charleston's Lowcountry.</p>
           <nav className="flex items-center gap-4">
-            <a href="/privacy-policy" className="underline-offset-4 hover:underline">Privacy Policy</a>
-            <a href="/terms-conditions" className="underline-offset-4 hover:underline">Terms & Conditions</a>
+            <a href="/privacy-policy" className="underline-offset-4 hover:underline hover:text-foreground">Privacy Policy</a>
+            <a href="/terms-conditions" className="underline-offset-4 hover:underline hover:text-foreground">Terms & Conditions</a>
           </nav>
         </div>
       </footer>

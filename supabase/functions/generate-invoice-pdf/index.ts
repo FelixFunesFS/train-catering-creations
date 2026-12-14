@@ -9,6 +9,7 @@
  * See CUSTOMER_DISPLAY_CHECKLIST.md for full sync requirements.
  */
 
+import { stripAutoNote } from "../_shared/customerNote.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { PDFDocument, rgb, StandardFonts } from "https://esm.sh/pdf-lib@1.17.1";
@@ -587,10 +588,11 @@ serve(async (req) => {
     y -= 20;
 
     // === NOTES (compact) ===
-    if (invoiceData.notes) {
+    const pdfNote = stripAutoNote(invoiceData.notes);
+    if (pdfNote) {
       drawText("NOTES", margin, y, { font: helveticaBold, size: 9, color: CRIMSON });
       y -= 10;
-      const notesHeight = drawText(invoiceData.notes, margin, y, { size: 8, maxWidth: contentWidth, color: MEDIUM_GRAY });
+      const notesHeight = drawText(pdfNote, margin, y, { size: 8, maxWidth: contentWidth, color: MEDIUM_GRAY });
       y -= notesHeight + 10;
     }
 
