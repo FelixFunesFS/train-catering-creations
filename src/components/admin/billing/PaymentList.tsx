@@ -1,4 +1,7 @@
 import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { openDeclines } from '@/lib/paymentDeclines';
+import { formatEventType } from '@/utils/textFormatters';
 import { formatCurrency } from '@/utils/formatters';
 import { getMilestoneLabel, calculateMilestoneBalances } from '@/utils/paymentFormatters';
 import { usePagination } from '@/hooks/usePagination';
@@ -15,7 +18,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PaymentRecorder } from './PaymentRecorder';
 import { PaymentHistory } from './PaymentHistory';
 import { ListSearchInput, matchesSearch } from '../ListSearchInput';
-import { DollarSign, Calendar, Users, CreditCard, History, Clock, AlertTriangle } from 'lucide-react';
+import { DollarSign, Calendar, Users, CreditCard, History, Clock, AlertTriangle, ChevronDown } from 'lucide-react';
 
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Draft',
@@ -44,7 +47,9 @@ function getStatusBadge(status: string) {
   return <StatusPill tone={statusTone(status)} className="shrink-0">{STATUS_LABELS[status] || status}</StatusPill>;
 }
 
-type StatusFilter = 'all' | 'awaiting' | 'partial' | 'overdue' | 'paid';
+type StatusFilter = 'all' | 'awaiting' | 'partial' | 'overdue' | 'paid' | 'declined';
+
+const words = (v?: string | null) => (v ? v.replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '');
 
 export function PaymentList() {
   const { data: invoices, isLoading } = useInvoices();
@@ -64,7 +69,13 @@ export function PaymentList() {
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [historyInvoiceId, setHistoryInvoiceId] = useState<string | undefined>(undefined);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  // The decline alert email opens Billing with ?filter=declined
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(() =>
+    new URLSearchParams(window.location.search).get('filter') === 'declined' ? 'declined' : 'all');
+  const [openDetailsId, setOpenDetailsId] = useState<string | null>(null);
+  const navigate = useNavigate();
+  // Invoices whose latest card decline no later payment has cleared
+  const declines = useMemo(() => openDeclines(allTransactions || []), [allTransactions]);
   const [search, setSearch] = useState('');
 
   // Filter to show only sent/approved/payment-related invoices
@@ -85,11 +96,14 @@ export function PaymentList() {
         return inv.workflow_status === 'overdue';
       case 'paid':
         return inv.workflow_status === 'paid';
+      case 'declined':
+        return declines.has(inv.invoice_id || '');
       default:
         return true;
     }
   });
 
+  const declinedCount = paymentInvoices.filter(i => declines.has(i.invoice_id || '')).length;
   const filtersActive = search !== '' || statusFilter !== 'all';
   const clearFilters = () => { setSearch(''); setStatusFilter('all'); };
 
@@ -177,7 +191,7 @@ export function PaymentList() {
 
       {/* Status Filter Tabs - Responsive */}
       <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-        <TabsList className="flex flex-wrap justify-start gap-1 h-auto p-1 sm:grid sm:grid-cols-5">
+        <TabsList className={`flex flex-wrap justify-start gap-1 h-auto p-1 sm:grid ${declinedCount > 0 ? 'sm:grid-cols-6' : 'sm:grid-cols-5'}`}>
           <TabsTrigger value="all" className="text-xs px-2 py-2 min-h-[40px] h-auto sm:px-3">
             All ({paymentInvoices.length})
           </TabsTrigger>
@@ -193,6 +207,11 @@ export function PaymentList() {
           <TabsTrigger value="paid" className="text-xs px-2 py-2 min-h-[40px] h-auto sm:px-3">
             Paid ({paymentInvoices.filter(i => i.workflow_status === 'paid').length})
           </TabsTrigger>
+          {declinedCount > 0 && (
+            <TabsTrigger value="declined" className="text-xs px-2 py-2 min-h-[40px] h-auto sm:px-3">
+              Declined ({declinedCount})
+            </TabsTrigger>
+          )}
         </TabsList>
       </Tabs>
       {filtersActive && (
@@ -245,6 +264,9 @@ export function PaymentList() {
           const enrichedNext = nextMilestone
             ? enrichedMilestones.find((e) => e.id === nextMilestone.id)
             : null;
+          const decline = declines.get(invoice.invoice_id || '');
+          const detailsOpen = openDetailsId === invoice.invoice_id;
+          const detailsId = `billing-details-${invoice.invoice_id}`;
 
           return (
             <Card key={invoice.invoice_id} className="hover:bg-muted/40 transition-colors">
@@ -258,10 +280,26 @@ export function PaymentList() {
                       {invoice.contact_name} • {invoice.invoice_number}
                     </p>
                   </div>
-                  {getStatusBadge(invoice.workflow_status || 'draft')}
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {getStatusBadge(invoice.workflow_status || 'draft')}
+                    {decline && <StatusPill tone="bad">Card declined</StatusPill>}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
+                {decline && (
+                  <div className="flex items-start gap-3 rounded-lg border border-destructive/40 p-3 text-sm">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                    <p className="min-w-0">
+                      <span className="font-medium text-destructive">
+                        Card declined for <span className="tabular-nums">{formatCurrency(decline.amount)}</span>
+                      </span>{' '}
+                      <span className="text-muted-foreground">
+                        on {format(new Date(decline.at), "MMM d 'at' h:mm a")}. Stripe reported: {decline.reason}. No charge was made.
+                      </span>
+                    </p>
+                  </div>
+                )}
                 {/* Event & Payment Info */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                   <div className="space-y-1">
@@ -374,10 +412,20 @@ export function PaymentList() {
                     <History className="h-4 w-4 mr-2" />
                     History
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-expanded={detailsOpen}
+                    aria-controls={detailsId}
+                    onClick={() => setOpenDetailsId(detailsOpen ? null : invoice.invoice_id)}
+                  >
+                    Customer details
+                    <ChevronDown className={`h-4 w-4 ml-2 transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`} />
+                  </Button>
                   {balanceRemaining > 0 && invoice.workflow_status !== 'cancelled' && (
                     <Button 
                       size="sm"
-                      className="bg-success text-success-foreground hover:bg-success/90"
+                      className="bg-success text-success-foreground hover:bg-success/90 max-sm:order-first max-sm:col-span-2"
                       onClick={() => setSelectedInvoiceId(invoice.invoice_id!)}
                     >
                       <CreditCard className="h-4 w-4 mr-2" />
@@ -385,6 +433,65 @@ export function PaymentList() {
                     </Button>
                   )}
                 </div>
+
+                {detailsOpen && (
+                  <div id={detailsId} className="border-t pt-4 space-y-4 text-sm">
+                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">Customer</dt>
+                        <dd className="font-medium break-words">{invoice.contact_name || 'Not provided'}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">Phone</dt>
+                        <dd>
+                          {invoice.phone ? (
+                            <a href={`tel:${invoice.phone}`} className="inline-flex min-h-[44px] items-center font-medium underline underline-offset-4 sm:min-h-0">{invoice.phone}</a>
+                          ) : 'Not provided'}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">Email</dt>
+                        <dd>
+                          {invoice.email ? (
+                            <a href={`mailto:${invoice.email}`} className="inline-flex min-h-[44px] max-w-full items-center font-medium underline underline-offset-4 break-all sm:min-h-0">{invoice.email}</a>
+                          ) : 'Not provided'}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">Location</dt>
+                        <dd className="break-words">{invoice.location || 'Not provided'}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">Event</dt>
+                        <dd>{[invoice.event_type ? formatEventType(invoice.event_type) : '', words(invoice.service_type)].filter(Boolean).join(' · ') || 'Not provided'}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">Estimate</dt>
+                        <dd>
+                          {invoice.sent_at ? `Sent ${format(new Date(invoice.sent_at), 'MMM d, yyyy')}` : 'Not sent'}
+                          {invoice.viewed_at ? ` · Viewed ${format(new Date(invoice.viewed_at), 'MMM d, yyyy')}` : ''}
+                        </dd>
+                      </div>
+                      {invoice.guest_count_with_restrictions && (
+                        <div className="min-w-0 sm:col-span-2">
+                          <dt className="text-xs text-muted-foreground">Dietary needs</dt>
+                          <dd className="break-words">{invoice.guest_count_with_restrictions}</dd>
+                        </div>
+                      )}
+                      {invoice.special_requests && (
+                        <div className="min-w-0 sm:col-span-2">
+                          <dt className="text-xs text-muted-foreground">Customer's requests</dt>
+                          <dd className="whitespace-pre-line break-words">{invoice.special_requests}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    {invoice.quote_id && (
+                      <Button variant="outline" size="sm" className="min-h-[44px] sm:min-h-9" onClick={() => navigate(`/admin/event/${invoice.quote_id}`)}>
+                        Open event
+                      </Button>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           );

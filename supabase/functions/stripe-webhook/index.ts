@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { getDeclineFromSession } from "../_shared/declineTranslator.ts";
+import { flagDeclineOnce, getDeclineFromSession } from "../_shared/declineTranslator.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -100,6 +100,7 @@ serve(async (req) => {
           .from('payment_transactions')
           .update({
             status: 'completed',
+            failed_reason: null, // an earlier decline on this same checkout was overcome
             processed_at: new Date().toISOString(),
             stripe_payment_intent_id: session.payment_intent as string
           })
@@ -409,6 +410,11 @@ serve(async (req) => {
       const decline = await getDeclineFromSession(stripe, session.id);
       const failedReason = decline?.adminReason || 'Checkout session expired - no payment attempted';
 
+      // Alert the caterer about a real bank decline, unless an earlier step already did
+      if (decline && await flagDeclineOnce(supabaseClient, { sessionId: session.id }, decline)) {
+        logStep("Admin notified of declined payment");
+      }
+
       const { data: tx, error: txUpdateError } = await supabaseClient
         .from('payment_transactions')
         .update({
@@ -417,34 +423,13 @@ serve(async (req) => {
           processed_at: new Date().toISOString(),
         })
         .eq('stripe_session_id', session.id)
-        .select('invoice_id, amount')
+        .select('invoice_id')
         .maybeSingle();
 
       if (txUpdateError) {
         logStep("Error updating expired session transaction", { error: txUpdateError.message });
       } else {
         logStep("Transaction marked as failed", { reason: failedReason, hadDecline: !!decline });
-      }
-
-      // Only notify admin when there was a real bank decline (not silent abandonment)
-      if (decline && tx?.invoice_id) {
-        try {
-          await supabaseClient.functions.invoke('send-admin-notification', {
-            body: {
-              invoiceId: tx.invoice_id,
-              notificationType: 'payment_failed',
-              metadata: {
-                amount: tx.amount,
-                reason: failedReason,
-                declineCode: decline.declineCode,
-                zipMismatch: decline.zipMismatch,
-              },
-            },
-          });
-          logStep("Admin notified of declined payment");
-        } catch (err) {
-          logStep("Admin notification failed (non-critical)", { error: err });
-        }
       }
     }
 

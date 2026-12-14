@@ -1,165 +1,38 @@
 /**
- * Translates raw Stripe decline codes into customer-friendly messages
- * and admin-readable summaries.
- *
- * Used by:
- *  - create-checkout-session (when superseding pending sessions)
- *  - stripe-webhook (when handling expired/failed sessions)
- *  - get-payment-failure-reason (customer-facing lookup)
+ * Reads a decline from Stripe and records it. Customer wording lives in
+ * declineMessages.ts (pure); this file adds the Stripe and database calls.
  */
 
 import Stripe from "https://esm.sh/stripe@14.21.0";
+import { translateDeclineCode, type DeclineDetails } from "./declineMessages.ts";
 
-export interface DeclineDetails {
-  /** Short admin-facing label, e.g. "Card declined: card_velocity_exceeded" */
-  adminReason: string;
-  /** Customer-friendly headline, e.g. "Your bank declined this payment" */
-  customerHeadline: string;
-  /** Customer-friendly explanation paragraph */
-  customerExplanation: string;
-  /** Specific next-step suggestions for the customer */
-  customerActions: string[];
-  /** Raw Stripe decline code, if known */
-  declineCode: string | null;
-  /** True when ZIP/postal code verification failed */
-  zipMismatch: boolean;
-}
+export { translateDeclineCode, issuerReference, DECLINE_DISCLAIMER } from "./declineMessages.ts";
+export type { DeclineDetails, ReferenceFact } from "./declineMessages.ts";
 
 /**
- * Maps a raw Stripe decline_code to a friendly explanation.
- * Falls back to a generic message when the code is unknown.
+ * Records a decline on a payment row and emails the caterer, once per row:
+ * only the first caller finds the reason still empty, so the customer's
+ * result page, a retry and the expiry webhook cannot each send an alert.
  */
-export function translateDeclineCode(
-  declineCode: string | null,
-  rawMessage?: string | null,
-  zipMismatch = false
-): DeclineDetails {
-  const code = (declineCode || "").toLowerCase();
-
-  let customerHeadline = "Your bank declined this payment";
-  let customerExplanation =
-    "No charge was made. Your card issuer did not approve this transaction.";
-  const customerActions: string[] = [];
-
-  switch (code) {
-    case "card_velocity_exceeded":
-      customerExplanation =
-        "Your bank may have blocked this payment because of a daily spending limit or a fraud-prevention rule on the card. No charge was made.";
-      customerActions.push(
-        "Call the phone number on the back of your card and authorize the charge to Soul Train's Eatery."
-      );
-      customerActions.push(
-        "Ask your bank to temporarily raise the daily limit if needed."
-      );
-      customerActions.push(
-        "After the bank approves it, return to the estimate and try again."
-      );
-      break;
-
-    case "insufficient_funds":
-      customerExplanation =
-        "The card did not have enough available funds to complete this payment. No charge was made.";
-      customerActions.push("Use a different card or payment method.");
-      customerActions.push(
-        "Or split the payment into smaller amounts using the partial payment option."
-      );
-      break;
-
-    case "incorrect_cvc":
-    case "invalid_cvc":
-      customerExplanation =
-        "The security code (CVC) entered did not match what your bank has on file.";
-      customerActions.push(
-        "Re-enter the 3-digit code on the back of the card (4 digits on the front for Amex)."
-      );
-      break;
-
-    case "expired_card":
-      customerExplanation = "The card has expired.";
-      customerActions.push("Use a different card with a current expiration date.");
-      break;
-
-    case "incorrect_number":
-    case "invalid_number":
-      customerExplanation = "The card number entered was not valid.";
-      customerActions.push("Double-check the card number and try again.");
-      break;
-
-    case "do_not_honor":
-    case "generic_decline":
-    case "transaction_not_allowed":
-      customerExplanation =
-        "Your bank declined the charge without giving a specific reason. This is common for large or unusual purchases.";
-      customerActions.push(
-        "Call your bank and authorize the charge to Soul Train's Eatery, then try again."
-      );
-      customerActions.push("Or use a different card.");
-      break;
-
-    case "lost_card":
-    case "stolen_card":
-    case "pickup_card":
-      customerHeadline = "This card cannot be used";
-      customerExplanation =
-        "Your bank reported this card as unavailable. No charge was made.";
-      customerActions.push("Use a different card.");
-      customerActions.push("Contact your bank if you believe this is an error.");
-      break;
-
-    case "fraudulent":
-    case "merchant_blacklist":
-      customerHeadline = "Payment blocked by your bank";
-      customerExplanation =
-        "Your bank's fraud system blocked this charge as a precaution. No charge was made.";
-      customerActions.push(
-        "Call the phone number on the back of your card and confirm the charge to Soul Train's Eatery is legitimate."
-      );
-      customerActions.push("Then try the payment again.");
-      break;
-
-    case "":
-      // No code returned by Stripe
-      customerExplanation =
-        "The payment did not complete. No charge was made to your account.";
-      customerActions.push("Verify your card details and billing ZIP code.");
-      customerActions.push("Try again, or use a different card.");
-      break;
-
-    default:
-      customerExplanation = `Your bank declined the payment (${code}). No charge was made.`;
-      customerActions.push(
-        "Call the phone number on the back of your card and authorize the charge to Soul Train's Eatery."
-      );
-      customerActions.push("Then return to the estimate and try again.");
-      break;
+// deno-lint-ignore no-explicit-any
+export async function flagDeclineOnce(supabase: any, where: { id?: string; sessionId?: string }, decline: DeclineDetails): Promise<boolean> {
+  if (!where.id && !where.sessionId) return false;
+  let q = supabase.from("payment_transactions").update({ failed_reason: decline.adminReason }).eq("status", "pending").is("failed_reason", null);
+  q = where.id ? q.eq("id", where.id) : q.eq("stripe_session_id", where.sessionId);
+  const { data, error } = await q.select("invoice_id, amount").maybeSingle();
+  if (error || !data?.invoice_id) return false;
+  try {
+    await supabase.functions.invoke("send-admin-notification", {
+      body: {
+        invoiceId: data.invoice_id,
+        notificationType: "payment_failed",
+        metadata: { amount: data.amount, reason: decline.adminReason, declineCode: decline.declineCode, zipMismatch: decline.zipMismatch },
+      },
+    });
+  } catch (err) {
+    console.error("[declineTranslator] Admin alert failed (non-critical)", err);
   }
-
-  if (zipMismatch) {
-    customerActions.push(
-      "Confirm the billing ZIP code you entered matches the ZIP code on file with your bank."
-    );
-  }
-
-  customerActions.push(
-    "Need help? Call Soul Train's Eatery at (843) 970-0265 or email soultrainseatery@gmail.com."
-  );
-
-  const adminReason = code
-    ? `Card declined: ${code}${rawMessage ? ` - ${rawMessage}` : ""}${
-        zipMismatch ? " (ZIP check failed)" : ""
-      }`
-    : rawMessage
-    ? `Payment failed: ${rawMessage}`
-    : "Payment failed (no decline code returned)";
-
-  return {
-    adminReason,
-    customerHeadline,
-    customerExplanation,
-    customerActions,
-    declineCode: declineCode || null,
-    zipMismatch,
-  };
+  return true;
 }
 
 /**

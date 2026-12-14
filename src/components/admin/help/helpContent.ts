@@ -138,7 +138,7 @@ export const troubleshootingFAQ: FAQItem[] = [
   },
   {
     question: "Customer's card was declined?",
-    answer: "The decline reason shows on the invoice. Ask the customer to call their bank or use another card, then try again — each retry is a fresh attempt.",
+    answer: "You get an email, and Billing marks the invoice \"Card declined\" with the reason Stripe reported until a payment goes through. The customer's page suggests contacting their card issuer or using another card; open Customer details on the invoice to call or email them. Each retry is a fresh attempt.",
   },
   {
     question: "How do I handle a government or military event?",

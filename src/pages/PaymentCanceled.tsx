@@ -11,6 +11,8 @@ interface FailureDetails {
   customerActions: string[];
   declineCode: string | null;
   zipMismatch: boolean;
+  issuerReference?: { label: string; value: string }[];
+  disclaimer?: string | null;
 }
 
 export default function PaymentCanceled() {
@@ -60,10 +62,11 @@ export default function PaymentCanceled() {
     details?.customerExplanation ??
     'No charge was made to your account. Your event booking is still pending payment.';
   const actions = details?.customerActions ?? [
-    'Verify your card details and billing ZIP code.',
-    'Try again, or use a different card.',
-    "Need help? Call Soul Train's Eatery at (843) 970-0265.",
+    'It may help to check the card details and billing ZIP code, then try again.',
+    'You are also welcome to use a different card.',
+    "We're glad to help however we can: (843) 970-0265 or soultrainseatery@gmail.com.",
   ];
+  const reference = details?.issuerReference ?? [];
 
   if (loading) {
     return (
@@ -80,12 +83,12 @@ export default function PaymentCanceled() {
     <PortalReceipt eyebrow="No charge was made" title={headline} lead={explanation}>
       {details?.zipMismatch && (
         <p className="border-l-2 border-gold pl-4 text-sm text-foreground">
-          <strong>Heads up:</strong> the billing ZIP code entered did not match the one on file with the card issuer.
+          Stripe also reported that the billing ZIP code entered did not match the one on file with the card issuer.
         </p>
       )}
 
       <section aria-labelledby="next-title">
-        <h2 id="next-title" className={receiptSectionTitle}>What to do next</h2>
+        <h2 id="next-title" className={receiptSectionTitle}>A few things that may help</h2>
         <ol className="mt-3 space-y-3 text-sm text-foreground">
           {actions.map((step, idx) => (
             <li key={idx} className="flex gap-3">
@@ -96,6 +99,26 @@ export default function PaymentCanceled() {
         </ol>
       </section>
 
+      {reference.length > 0 && (
+        <section aria-labelledby="issuer-title">
+          <h2 id="issuer-title" className={receiptSectionTitle}>If you contact your card issuer</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Card issuers often ask what a payment was for. These details may be useful to have on hand.
+          </p>
+          <dl className="mt-4 divide-y divide-border border-y border-border text-sm">
+            {reference.map((fact) => (
+              <div key={fact.label} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
+                <dd className="min-w-0 text-right font-medium text-foreground tabular-nums break-words">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-muted-foreground">
+            The name shown on your card statement may read slightly differently.
+          </p>
+        </section>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <Button onClick={handleRetry} size="lg" className="w-full">
           {token ? 'Return to your estimate' : 'Try payment again'}
@@ -104,6 +127,10 @@ export default function PaymentCanceled() {
           <a href="tel:+18439700265">Call (843) 970-0265</a>
         </Button>
       </div>
+
+      {details?.disclaimer && (
+        <p className="text-xs leading-relaxed text-muted-foreground">{details.disclaimer}</p>
+      )}
 
       {paymentType && (
         <p className="text-xs text-muted-foreground">Reference: {paymentType} payment attempt</p>

@@ -63,12 +63,12 @@ function getStatusIcon(status: string) {
 
 function getStatusBadge(status: string, failedReason?: string | null) {
   const reason = (failedReason || '').toLowerCase();
-  const looksLikeDecline =
+  const looksLikeDecline = !['completed', 'succeeded'].includes(status) && (
     reason.includes('declined') ||
     reason.includes('card declined') ||
     reason.includes('card_velocity') ||
     reason.includes('insufficient_funds') ||
-    reason.includes('do_not_honor');
+    reason.includes('do_not_honor'));
 
   // "Declined" badge for any failed/voided tx with bank decline indicators
   if (looksLikeDecline) {

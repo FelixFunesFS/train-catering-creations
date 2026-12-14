@@ -272,14 +272,16 @@ function buildAdminNotificationEmail(
         { type: 'text', data: { html: `
           <div style="margin:16px 0;padding:16px;background:#fee2e2;border-left:4px solid #dc2626;border-radius:4px;">
             <strong style="color:#991b1b;">Failure Details:</strong>
-            <p style="margin:8px 0 0 0;color:#333;"><strong>Reason:</strong> ${metadata.error || 'Unknown error'}</p>
-            <p style="margin:8px 0 0 0;color:#666;font-style:italic;">You may need to follow up with the customer.</p>
+            ${metadata.amount ? `<p style="margin:8px 0 0 0;color:#333;"><strong>Amount attempted:</strong> ${formatCurrency(metadata.amount)}</p>` : ''}
+            <p style="margin:8px 0 0 0;color:#333;"><strong>Reported by Stripe:</strong> ${metadata.reason || metadata.error || 'No reason was returned'}</p>
+            ${metadata.zipMismatch ? `<p style="margin:8px 0 0 0;color:#333;">The billing ZIP code entered did not match the card issuer's records.</p>` : ''}
+            <p style="margin:8px 0 0 0;color:#666;font-style:italic;">No charge was made. The customer's page suggests contacting their card issuer and offers the business details an issuer usually asks for (Soul Train's Eatery LLC, catering company, North Charleston, SC). A friendly follow-up call may help.</p>
           </div>
         `}},
         { type: 'menu_summary' },
       ];
 
-      ctaButton = { text: 'View in Dashboard', href: `${siteUrl}/admin?view=events`, variant: 'primary' };
+      ctaButton = { text: 'Open in Billing', href: `${siteUrl}/admin?view=billing&filter=declined`, variant: 'primary' };
       break;
 
     default:

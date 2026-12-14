@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { createErrorResponse, verifyInvoiceAccess } from "../_shared/security.ts";
-import { getDeclineFromSession } from "../_shared/declineTranslator.ts";
+import { flagDeclineOnce, getDeclineFromSession } from "../_shared/declineTranslator.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -325,6 +325,7 @@ const handler = async (req: Request): Promise<Response> => {
           if (decline) {
             failedReason = decline.adminReason;
             newStatus = 'failed';
+            await flagDeclineOnce(supabase, { id: tx.id }, decline);
             logStep("Detected real decline on superseded session", {
               sessionId: tx.stripe_session_id,
               code: decline.declineCode,
