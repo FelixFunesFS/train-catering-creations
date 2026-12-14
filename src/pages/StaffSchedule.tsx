@@ -157,7 +157,7 @@ export default function StaffSchedule() {
             <SubscribeCalendarButton variant="icon" />
           </div>
         </div>
-        <div className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-30 bg-background/95 backdrop-blur px-4 py-2 border-b">
+        <div className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-30 bg-background px-4 py-2 border-b">
           <Segmented value={view} onChange={(v) => { setView(v); setSelectedEventId(null); }} />
           {searchOpen && isListView(view) && (
             <div className="pt-2"><ListSearchInput value={search} onChange={setSearch} placeholder="Search event, client, venue, phone" /></div>

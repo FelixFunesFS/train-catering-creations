@@ -12,6 +12,7 @@ import { CheckCircle, ChevronDown, Clock, Eye, XCircle, Loader2 } from 'lucide-r
 import { Json } from '@/integrations/supabase/types';
 import { useUnlockPricing } from '@/components/admin/pricing/PricingAssistant';
 import { useToast } from '@/hooks/use-toast';
+import { describeRequestedChanges } from '@/lib/changeRequestSummary';
 
 interface ChangeRequest {
   id: string;
@@ -188,7 +189,7 @@ export function ChangeRequestsPanel({ eventFor, onOpenEvent }: ChangeRequestsPan
         <Dialog open onOpenChange={() => setSelectedRequest(null)}>
           <DialogContent className="w-[calc(100vw-1rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-6">
             <DialogHeader>
-              <DialogTitle>Review Change Request</DialogTitle>
+              <DialogTitle>Review change request</DialogTitle>
             </DialogHeader>
             
             <div className="space-y-4">
@@ -198,30 +199,36 @@ export function ChangeRequestsPanel({ eventFor, onOpenEvent }: ChangeRequestsPan
               </div>
 
               <div className="text-sm">
-                <p className="text-muted-foreground">Customer:</p>
-                <p className="font-medium">{selectedRequest.customer_email}</p>
+                <p className="font-medium break-words">
+                  {eventFor?.(selectedRequest.invoice_id)?.label ?? selectedRequest.customer_email}
+                </p>
+                <p className="text-muted-foreground break-all">{selectedRequest.customer_email}</p>
+                <p className="text-muted-foreground">
+                  Sent {format(new Date(selectedRequest.created_at), 'MMMM d, yyyy')} at {format(new Date(selectedRequest.created_at), 'h:mm a')}
+                </p>
               </div>
 
-              <div className="text-sm">
-                <p className="text-muted-foreground">Submitted:</p>
-                <p>{format(new Date(selectedRequest.created_at), 'MMMM d, yyyy h:mm a')}</p>
-              </div>
-
-              {selectedRequest.customer_comments && (
+              {selectedRequest.customer_comments?.trim() && (
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Customer Comments:</p>
-                  <p className="text-sm bg-muted/50 p-3 rounded-lg">
-                    "{selectedRequest.customer_comments}"
+                  <p className="text-sm font-medium mb-1.5">What the customer wrote</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-line break-words border-l-2 border-border pl-3">
+                    {selectedRequest.customer_comments.trim()}
                   </p>
                 </div>
               )}
 
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Requested Changes:</p>
-                <pre className="text-xs bg-muted/50 p-3 rounded-lg overflow-auto max-h-32">
-                  {JSON.stringify(selectedRequest.requested_changes, null, 2)}
-                </pre>
-              </div>
+              {(() => {
+                const lines = describeRequestedChanges(selectedRequest.requested_changes, selectedRequest.customer_comments);
+                if (!lines.length) return null;
+                return (
+                  <div>
+                    <p className="text-sm font-medium mb-1.5">Requested changes</p>
+                    <ul className="space-y-1 text-sm list-disc pl-5">
+                      {lines.map((line, i) => <li key={i} className="break-words">{line}</li>)}
+                    </ul>
+                  </div>
+                );
+              })()}
 
               {selectedRequest.invoice_id && selectedRequest.workflow_status === 'pending' && (
                 <Button
@@ -243,11 +250,11 @@ export function ChangeRequestsPanel({ eventFor, onOpenEvent }: ChangeRequestsPan
               <Separator />
 
               <div>
-                <p className="text-sm font-medium mb-2">Admin Response</p>
+                <p className="text-sm font-medium mb-2">Your reply to the customer</p>
                 <Textarea
                   value={adminResponse}
                   onChange={(e) => setAdminResponse(e.target.value)}
-                  placeholder="Enter your response to the customer..."
+                  placeholder="Write your reply. Required if you decline."
                   rows={3}
                   disabled={selectedRequest.workflow_status !== 'pending'}
                 />

@@ -18,9 +18,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const isStaffPage = location.pathname === '/staff';
 
   return (
-    <div className="min-h-screen bg-background pt-[env(safe-area-inset-top)]">
-      <header className="print:hidden sticky top-[env(safe-area-inset-top)] z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-3">
+    <div className="min-h-screen bg-background">
+      {/* Solid, fixed-height bar: a see-through blurred bar redraws on every scroll frame on phones, and the search rows below stick at exactly this height. */}
+      <header className="print:hidden sticky top-0 z-50 border-b bg-background pt-[env(safe-area-inset-top)]">
+        <div className="container mx-auto flex h-16 flex-col justify-center px-4">
           <div className="flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2.5">
               <img 

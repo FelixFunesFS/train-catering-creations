@@ -254,7 +254,7 @@ export function CustomerEstimateView() {
           <aside className="max-lg:contents lg:sticky lg:top-16 lg:max-h-[calc(100vh-80px)] lg:overflow-y-auto lg:overscroll-contain lg:flex lg:flex-col lg:rounded-lg lg:border lg:border-border lg:bg-card lg:[&>*]:shrink-0">
             {/* Decision bar: stays within thumb reach on phones and tablets, sits at the top of the summary column from lg */}
             {isActionable && (
-              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-3 lg:p-5 lg:pb-2">
+              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-3 lg:p-5 lg:pb-2">
                 <div className="mx-auto flex w-full max-w-xl items-baseline justify-between gap-3">
                   <span className="text-sm text-muted-foreground">Estimate total</span>
                   <span className="text-lg lg:text-2xl font-semibold tabular-nums text-foreground">{formatCurrency(invoice.total_amount)}</span>
