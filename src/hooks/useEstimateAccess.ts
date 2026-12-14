@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { loadEstimate } from '@/lib/estimatePrefetch';
 import type { Tables } from '@/integrations/supabase/types';
 
 interface EstimateData {
@@ -34,10 +35,7 @@ export function useEstimateAccess(accessToken: string) {
       setError(null);
 
       // Use RPC function to securely fetch all data in one call
-      const { data, error: rpcError } = await supabase
-        .rpc('get_estimate_with_line_items', {
-          access_token: accessToken
-        });
+      const { data, error: rpcError } = await loadEstimate(accessToken);
 
       if (rpcError) {
         console.error('RPC Error:', rpcError);
