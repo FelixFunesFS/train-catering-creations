@@ -22,6 +22,12 @@ function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
   return outputArray.buffer;
 }
 
+// The push-only worker (no caching). Registered here, on the admin settings screen, and nowhere else.
+async function pushRegistration(): Promise<ServiceWorkerRegistration> {
+  await navigator.serviceWorker.register('/sw-push.js');
+  return navigator.serviceWorker.ready;
+}
+
 export function usePushSubscription() {
   const { user } = useAuth();
   const [isSupported, setIsSupported] = useState(false);
@@ -57,7 +63,7 @@ export function usePushSubscription() {
       }
 
       try {
-        const registration = await navigator.serviceWorker.ready as ServiceWorkerRegistration & { pushManager: any };
+        const registration = await pushRegistration();
         const existingSub = await registration.pushManager.getSubscription();
         
         if (existingSub) {
@@ -116,7 +122,7 @@ export function usePushSubscription() {
       }
 
       // Get service worker registration
-      const registration = await navigator.serviceWorker.ready as ServiceWorkerRegistration & { pushManager: any };
+      const registration = await pushRegistration();
 
       // Subscribe to push
       const newSubscription = await registration.pushManager.subscribe({

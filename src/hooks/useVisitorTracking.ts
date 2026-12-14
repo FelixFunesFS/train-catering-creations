@@ -62,6 +62,8 @@ export function useVisitorTracking() {
             referrer: document.referrer,
             sessionId,
             userEmail: user?.email || null,
+            // Lets the alert name the customer who opened their estimate; the token is not stored
+            token: location.pathname === '/estimate' ? new URLSearchParams(location.search).get('token') : null,
           },
         });
 

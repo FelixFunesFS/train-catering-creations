@@ -249,6 +249,24 @@ ${safeSpecialRequests ? `
       emailError = 'Exception sending admin notification';
     }
 
+    // Phone alert for admins who switched on quote alerts (never blocks the submission)
+    try {
+      await supabase.functions.invoke('send-push-notification', {
+        headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+        body: {
+          alertType: 'quote',
+          payload: {
+            title: 'New quote request',
+            body: `${quote.contact_name} · ${quote.event_name} · ${quote.guest_count} guests`,
+            tag: `quote-${quote.id}`,
+            data: { url: '/admin?view=events' },
+          },
+        },
+      });
+    } catch (error) {
+      console.warn('Phone alert failed (non-critical):', error);
+    }
+
     return new Response(
       JSON.stringify({ 
         success: true, 

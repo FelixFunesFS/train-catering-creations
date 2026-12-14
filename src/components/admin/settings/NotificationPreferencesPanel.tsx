@@ -15,6 +15,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface NotificationPreferences {
   visitor_alerts: boolean;
+  visitor_surge_alerts: boolean;
+  estimate_view_alerts: boolean;
   quote_alerts: boolean;
   payment_alerts: boolean;
   quiet_hours_start: string | null;
@@ -37,6 +39,8 @@ export function NotificationPreferencesPanel() {
 
   const [preferences, setPreferences] = useState<NotificationPreferences>({
     visitor_alerts: false,
+    visitor_surge_alerts: true,
+    estimate_view_alerts: true,
     quote_alerts: true,
     payment_alerts: true,
     quiet_hours_start: null,
@@ -66,6 +70,8 @@ export function NotificationPreferencesPanel() {
         if (data) {
           setPreferences({
             visitor_alerts: data.visitor_alerts,
+            visitor_surge_alerts: data.visitor_surge_alerts,
+            estimate_view_alerts: data.estimate_view_alerts,
             quote_alerts: data.quote_alerts,
             payment_alerts: data.payment_alerts,
             quiet_hours_start: data.quiet_hours_start,
@@ -155,7 +161,7 @@ export function NotificationPreferencesPanel() {
               Push Notifications
             </CardTitle>
             <CardDescription>
-              Get real-time alerts on your phone when customers visit or take action
+              Choose which alerts reach this device. Each admin sets their own.
             </CardDescription>
           </div>
           {isSubscribed && (
@@ -218,7 +224,7 @@ export function NotificationPreferencesPanel() {
               <p className="text-sm text-muted-foreground">
                 {isSubscribed 
                   ? 'You will receive push notifications based on your preferences below'
-                  : 'Tap to receive instant alerts when customers visit or request quotes'}
+                  : 'Turn on to choose which alerts you get below'}
               </p>
             </div>
           </div>
@@ -251,12 +257,12 @@ export function NotificationPreferencesPanel() {
                 Alert Types
               </h4>
               
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="visitor-alerts" className="flex flex-col">
-                    <span>Visitor Alerts</span>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <Label htmlFor="visitor-alerts" className="flex flex-col gap-1">
+                    <span>Every website visit</span>
                     <span className="text-sm text-muted-foreground font-normal">
-                      Get notified when someone visits your website
+                      A ping each time someone new arrives on the website, with their area and the page. Handy around an event; it can be a lot on a busy day.
                     </span>
                   </Label>
                   <Switch
@@ -266,12 +272,39 @@ export function NotificationPreferencesPanel() {
                     disabled={isSaving}
                   />
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="quote-alerts" className="flex flex-col">
-                    <span>Quote Request Alerts</span>
+                <div className="flex items-center justify-between gap-4">
+                  <Label htmlFor="surge-alerts" className="flex flex-col gap-1">
+                    <span>Busy spells</span>
                     <span className="text-sm text-muted-foreground font-normal">
-                      Get notified when a new quote is submitted
+                      One alert when 5 nearby visitors from the same area arrive within 2 hours, then again at 10, 20 and 40.
+                    </span>
+                  </Label>
+                  <Switch
+                    id="surge-alerts"
+                    checked={preferences.visitor_surge_alerts}
+                    onCheckedChange={(checked) => handleToggle('visitor_surge_alerts', checked)}
+                    disabled={isSaving}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <Label htmlFor="estimate-alerts" className="flex flex-col gap-1">
+                    <span>Estimate opened</span>
+                    <span className="text-sm text-muted-foreground font-normal">
+                      When a customer opens their estimate link, with their name and event. At most once an hour per estimate.
+                    </span>
+                  </Label>
+                  <Switch
+                    id="estimate-alerts"
+                    checked={preferences.estimate_view_alerts}
+                    onCheckedChange={(checked) => handleToggle('estimate_view_alerts', checked)}
+                    disabled={isSaving}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <Label htmlFor="quote-alerts" className="flex flex-col gap-1">
+                    <span>Requests and approvals</span>
+                    <span className="text-sm text-muted-foreground font-normal">
+                      New quote requests, approved estimates and change requests.
                     </span>
                   </Label>
                   <Switch
@@ -281,12 +314,11 @@ export function NotificationPreferencesPanel() {
                     disabled={isSaving}
                   />
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="payment-alerts" className="flex flex-col">
-                    <span>Payment Alerts</span>
+                <div className="flex items-center justify-between gap-4">
+                  <Label htmlFor="payment-alerts" className="flex flex-col gap-1">
+                    <span>Payments</span>
                     <span className="text-sm text-muted-foreground font-normal">
-                      Get notified when a payment is received
+                      Payments received, declined cards and overpayments.
                     </span>
                   </Label>
                   <Switch

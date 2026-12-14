@@ -76,6 +76,7 @@ export type Database = {
       admin_notification_preferences: {
         Row: {
           created_at: string
+          estimate_view_alerts: boolean
           id: string
           payment_alerts: boolean
           quiet_hours_end: string | null
@@ -84,10 +85,12 @@ export type Database = {
           updated_at: string
           user_id: string
           visitor_alerts: boolean
+          visitor_surge_alerts: boolean
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          estimate_view_alerts?: boolean
           id?: string
           payment_alerts?: boolean
           quiet_hours_end?: string | null
@@ -96,9 +99,11 @@ export type Database = {
           updated_at?: string
           user_id: string
           visitor_alerts?: boolean
+          visitor_surge_alerts?: boolean
         }
         Update: {
           created_at?: string
+          estimate_view_alerts?: boolean
           id?: string
           payment_alerts?: boolean
           quiet_hours_end?: string | null
@@ -107,6 +112,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           visitor_alerts?: boolean
+          visitor_surge_alerts?: boolean
         }
         Relationships: []
       }
@@ -2338,6 +2344,16 @@ export type Database = {
           payments: Json
           quote: Json
           total_paid: number
+        }[]
+      }
+      get_event_buzz: {
+        Args: { p_bot_pattern: string; p_hours: number; p_regions: string[] }
+        Returns: {
+          all_visitors: number
+          nearby_visitors: number
+          places: Json
+          quote_request_id: string
+          window_open: boolean
         }[]
       }
       get_event_summary_for_user: {

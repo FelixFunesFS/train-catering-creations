@@ -1,5 +1,16 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdminOrInternal } from '../_shared/security.ts';
+import { encryptPushPayload } from '../_shared/webPush.ts';
+import { inQuietHours } from '../_shared/visitorAlerts.ts';
+
+// Which switch in an admin's notification settings covers each kind of alert
+const ALERT_COLUMNS: Record<string, string> = {
+  visitor: 'visitor_alerts',
+  visitor_surge: 'visitor_surge_alerts',
+  estimate_view: 'estimate_view_alerts',
+  quote: 'quote_alerts',
+  payment: 'payment_alerts',
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -200,7 +211,7 @@ function derToRaw(der: Uint8Array): Uint8Array {
   return raw;
 }
 
-// Send push notification using Web Push protocol (simplified - no encryption for JSON payload)
+// Send an encrypted push message (RFC 8291) signed with the VAPID key
 async function sendPush(
   subscription: PushSubscription,
   payload: PushPayload,
@@ -217,15 +228,22 @@ async function sendPush(
 
     console.log(`[Push] Sending to ${subscription.endpoint.substring(0, 50)}...`);
 
+    const body = await encryptPushPayload(
+      subscription.p256dh,
+      subscription.auth,
+      new TextEncoder().encode(JSON.stringify(payload)),
+    );
+
     const response = await fetch(subscription.endpoint, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": "application/octet-stream",
+        "Content-Encoding": "aes128gcm",
         "Authorization": `vapid t=${jwt}, k=${vapidPublicKey}`,
         "TTL": "86400",
         "Urgency": "normal",
       },
-      body: JSON.stringify(payload),
+      body,
     });
 
     if (!response.ok) {
@@ -292,8 +310,7 @@ Deno.serve(async (req) => {
       const { data: prefs, error: prefsError } = await supabaseClient
         .from("admin_notification_preferences")
         .select("user_id")
-        .eq(alertType === "visitor" ? "visitor_alerts" : 
-            alertType === "quote" ? "quote_alerts" : "payment_alerts", true);
+        .eq(ALERT_COLUMNS[alertType] ?? "payment_alerts", true);
 
       if (prefsError) {
         console.error("Error fetching preferences:", prefsError);
@@ -302,27 +319,20 @@ Deno.serve(async (req) => {
 
       targetUserIds = prefs?.map((p) => p.user_id) || [];
 
-      // Check quiet hours for each user
-      const now = new Date();
-      const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}:00`;
-      
+      // Quiet hours are set in Charleston time and may run past midnight
+      const currentTime = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false,
+      }).format(new Date());
+
       const { data: quietPrefs } = await supabaseClient
         .from("admin_notification_preferences")
         .select("user_id, quiet_hours_start, quiet_hours_end")
-        .in("user_id", targetUserIds)
-        .not("quiet_hours_start", "is", null)
-        .not("quiet_hours_end", "is", null);
+        .in("user_id", targetUserIds);
 
-      if (quietPrefs) {
-        const inQuietHours = quietPrefs
-          .filter((p) => {
-            if (!p.quiet_hours_start || !p.quiet_hours_end) return false;
-            return currentTime >= p.quiet_hours_start && currentTime <= p.quiet_hours_end;
-          })
-          .map((p) => p.user_id);
-
-        targetUserIds = targetUserIds.filter((id) => !inQuietHours.includes(id));
-      }
+      const inQuiet = (quietPrefs || [])
+        .filter((p) => inQuietHours(currentTime, p.quiet_hours_start, p.quiet_hours_end))
+        .map((p) => p.user_id);
+      targetUserIds = targetUserIds.filter((id) => !inQuiet.includes(id));
     }
 
     if (targetUserIds.length === 0) {

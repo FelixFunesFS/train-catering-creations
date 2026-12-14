@@ -1,83 +1,53 @@
-/// <reference lib="webworker" />
+// Push-only service worker for the admin app. It shows alerts and opens the
+// right screen when one is tapped. It has no fetch handler and caches nothing,
+// so it can never serve an out-of-date screen.
 
-// Custom service worker additions for push notifications
-// This file will be imported by Workbox's generated service worker
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
-declare const self: ServiceWorkerGlobalScope;
-
-// Handle push notifications
 self.addEventListener('push', (event) => {
-  console.log('[SW] Push received:', event);
-  
   let data = {
     title: "Soul Train's Eatery",
     body: 'You have a new notification',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
-    data: { url: '/' },
+    data: { url: '/admin' },
   };
-
   try {
-    if (event.data) {
-      data = { ...data, ...event.data.json() };
-    }
+    if (event.data) data = Object.assign({}, data, event.data.json());
   } catch (e) {
-    console.error('[SW] Error parsing push data:', e);
+    // Unreadable message: fall back to the generic text above
   }
 
-  const options: NotificationOptions = {
-    body: data.body,
-    icon: data.icon || '/icon-192.png',
-    badge: data.badge || '/icon-192.png',
-    data: data.data,
-    tag: (data as any).tag || 'default',
-    requireInteraction: false,
-    vibrate: [200, 100, 200],
-  };
-
   event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
-});
-
-// Handle notification click
-self.addEventListener('notificationclick', (event) => {
-  console.log('[SW] Notification clicked:', event);
-  
-  event.notification.close();
-
-  const urlToOpen = event.notification.data?.url || '/';
-
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Check if there's already a window open
-      for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.focus();
-          if ('navigate' in client) {
-            (client as any).navigate(urlToOpen);
-          }
-          return;
-        }
-      }
-      // No window open, open new one
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(urlToOpen);
-      }
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: data.icon || '/icon-192.png',
+      badge: data.badge || '/icon-192.png',
+      data: data.data,
+      tag: data.tag || 'default',
+      renotify: Boolean(data.tag),
     })
   );
 });
 
-// Handle notification close
-self.addEventListener('notificationclose', (event) => {
-  console.log('[SW] Notification closed:', event);
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const urlToOpen = (event.notification.data && event.notification.data.url) || '/admin';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.indexOf(self.location.origin) === 0 && 'focus' in client) {
+          if ('navigate' in client) client.navigate(urlToOpen);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(urlToOpen);
+    })
+  );
 });
 
-// Allow immediate activation when a new version is available
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
-
-export {};

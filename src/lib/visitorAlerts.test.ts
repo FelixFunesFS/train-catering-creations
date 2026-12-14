@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'bun:test';
+import {
+  describeBuzz, estimateOpenedMessage, inQuietHours, isAutomatedVisit, isCustomerOrTeamPath,
+  isNearby, isSurgeStep, surgeMessage, visitMessage,
+} from '../../supabase/functions/_shared/visitorAlerts';
+import {
+  base64UrlToBytes, CEK_INFO, concatBytes, encryptPushPayload, hkdf, KEY_INFO, NONCE_INFO,
+} from '../../supabase/functions/_shared/webPush';
+
+describe('who counts as a visitor', () => {
+  it('ignores search engines, test browsers and data-centre traffic', () => {
+    expect(isAutomatedVisit('Mozilla/5.0 (compatible; bingbot/2.0)')).toBe(true);
+    expect(isAutomatedVisit('Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/147.0')).toBe(true);
+    expect(isAutomatedVisit('Mozilla/5.0 (Windows NT 10.0) Chrome/140.0', true)).toBe(true);
+    expect(isAutomatedVisit('')).toBe(true);
+  });
+  it('keeps a real phone', () => {
+    expect(isAutomatedVisit('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Safari/605.1.15')).toBe(false);
+  });
+  it('treats the Carolinas and Georgia as nearby', () => {
+    expect(isNearby('South Carolina')).toBe(true);
+    expect(isNearby('North Carolina')).toBe(true);
+    expect(isNearby('Georgia')).toBe(true);
+    expect(isNearby('Virginia')).toBe(false);
+    expect(isNearby(null)).toBe(false);
+  });
+  it('does not count customer or team pages as website visits', () => {
+    expect(isCustomerOrTeamPath('/estimate')).toBe(true);
+    expect(isCustomerOrTeamPath('/payment-success')).toBe(true);
+    expect(isCustomerOrTeamPath('/staff')).toBe(true);
+    expect(isCustomerOrTeamPath('/menu')).toBe(false);
+  });
+});
+
+describe('busy spell alerts', () => {
+  it('fires at 5 nearby visitors, then at each doubling', () => {
+    const fired = Array.from({ length: 45 }, (_, i) => i + 1).filter(isSurgeStep);
+    expect(fired).toEqual([5, 10, 20, 40]);
+  });
+});
+
+describe('quiet hours', () => {
+  it('covers a window inside one day', () => {
+    expect(inQuietHours('13:30', '13:00:00', '14:00:00')).toBe(true);
+    expect(inQuietHours('14:00', '13:00:00', '14:00:00')).toBe(false);
+  });
+  it('covers a window that runs past midnight', () => {
+    expect(inQuietHours('23:15', '22:00', '07:00')).toBe(true);
+    expect(inQuietHours('06:59', '22:00', '07:00')).toBe(true);
+    expect(inQuietHours('12:00', '22:00', '07:00')).toBe(false);
+  });
+  it('is off when no window is set', () => {
+    expect(inQuietHours('23:15', null, null)).toBe(false);
+  });
+});
+
+describe('alert wording', () => {
+  it('names the place, page and source of a visit', () => {
+    const m = visitMessage({ place: 'North Charleston, South Carolina', path: '/menu', device: 'Mobile', source: 'Google', sessionId: 's1' });
+    expect(m.body).toBe('Someone near North Charleston, South Carolina is on the menu (Mobile, from Google)');
+    expect(m.tag).toBe('visit-s1');
+  });
+  it('names the customer and event when an estimate is opened', () => {
+    const m = estimateOpenedMessage({ contactName: 'Felix Ramos', eventName: 'Ellis Family Reunion', place: 'North Charleston, South Carolina', invoiceId: 'i1' });
+    expect(m.body).toBe('Felix Ramos is looking at the estimate for Ellis Family Reunion (near North Charleston, South Carolina)');
+  });
+  it('counts a busy spell', () => {
+    expect(surgeMessage('Summerville', 10).body).toBe('10 visitors from around Summerville in the last 2 hours');
+  });
+});
+
+describe('website visits after an event', () => {
+  it('lists the count and the top towns once the 2 days are over', () => {
+    expect(describeBuzz({ nearby_visitors: 10, window_open: false, places: [{ place: 'Summerville', visitors: 4 }, { place: 'Charleston', visitors: 2 }] }))
+      .toBe('10 nearby website visitors in the 2 days after · Summerville 4, Charleston 2');
+  });
+  it('says "so far" while the 2 days are still running', () => {
+    expect(describeBuzz({ nearby_visitors: 1, window_open: true, places: [] })).toBe('1 nearby website visitor so far');
+  });
+  it('says nothing for an event that just started with no visits, and says none afterwards', () => {
+    expect(describeBuzz({ nearby_visitors: 0, window_open: true, places: [] })).toBeNull();
+    expect(describeBuzz({ nearby_visitors: 0, window_open: false, places: [] })).toBe('No nearby website visitors in the 2 days after');
+    expect(describeBuzz(undefined)).toBeNull();
+  });
+});
+
+describe('push message encryption', () => {
+  const toB64Url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  it('produces a body the receiving device can open', async () => {
+    const device = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
+    const devicePublic = new Uint8Array(await crypto.subtle.exportKey('raw', device.publicKey));
+    const auth = crypto.getRandomValues(new Uint8Array(16));
+    const message = JSON.stringify({ title: 'Estimate opened', body: 'Felix Ramos is looking at the estimate' });
+
+    const body = await encryptPushPayload(toB64Url(devicePublic), toB64Url(auth), new TextEncoder().encode(message));
+
+    // The device's side of RFC 8291
+    const salt = body.slice(0, 16);
+    expect(new DataView(body.buffer, body.byteOffset).getUint32(16)).toBe(4096);
+    expect(body[20]).toBe(65);
+    const serverPublic = body.slice(21, 86);
+    const serverKey = await crypto.subtle.importKey('raw', serverPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: serverKey }, device.privateKey, 256));
+    const enc = new TextEncoder();
+    const ikm = await hkdf(auth, shared, concatBytes(enc.encode(KEY_INFO), devicePublic, serverPublic), 32);
+    const cek = await hkdf(salt, ikm, enc.encode(CEK_INFO), 16);
+    const nonce = await hkdf(salt, ikm, enc.encode(NONCE_INFO), 12);
+    const aes = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']);
+    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, aes, body.slice(86)));
+
+    expect(plain[plain.length - 1]).toBe(2);
+    expect(new TextDecoder().decode(plain.slice(0, -1))).toBe(message);
+    expect(base64UrlToBytes(toB64Url(auth))).toEqual(auth);
+  });
+});

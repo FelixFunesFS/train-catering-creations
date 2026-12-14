@@ -1,4 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.23.8";
+import {
+  ESTIMATE_ALERT_COOLDOWN_MINUTES, SURGE_WINDOW_MINUTES, estimateOpenedMessage, isAutomatedVisit,
+  isCustomerOrTeamPath, isNearby, isSurgeStep, surgeMessage, visitMessage, type PushMessage,
+} from "../_shared/visitorAlerts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -6,12 +11,14 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-interface VisitorData {
-  path: string;
-  referrer?: string;
-  sessionId: string;
-  userEmail?: string;
-}
+const VisitSchema = z.object({
+  path: z.string().min(1).max(300),
+  referrer: z.string().max(2000).nullish(),
+  sessionId: z.string().min(8).max(100),
+  userEmail: z.string().max(320).nullish(),
+  // The estimate link's token, used only to name the customer in the alert; never stored
+  token: z.string().uuid().nullish(),
+});
 
 interface GeoLocation {
   city?: string;
@@ -19,6 +26,7 @@ interface GeoLocation {
   country?: string;
   lat?: number;
   lon?: number;
+  hosting?: boolean;
 }
 
 // Parse user agent to extract device info
@@ -58,7 +66,7 @@ async function getGeoFromIP(ip: string): Promise<GeoLocation> {
       return { city: "Local", region: "Development", country: "US" };
     }
 
-    const response = await fetch(`http://ip-api.com/json/${ip}?fields=city,regionName,country,lat,lon`);
+    const response = await fetch(`http://ip-api.com/json/${ip}?fields=city,regionName,country,lat,lon,hosting`);
     if (!response.ok) {
       await response.text();
       return {};
@@ -71,6 +79,7 @@ async function getGeoFromIP(ip: string): Promise<GeoLocation> {
       country: data.country,
       lat: data.lat,
       lon: data.lon,
+      hosting: data.hosting === true,
     };
   } catch (error) {
     console.error("Geo lookup failed:", error);
@@ -134,49 +143,73 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const body: VisitorData = await req.json();
-    const { path, referrer, sessionId, userEmail } = body;
+    const parsed = VisitSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response(
+        JSON.stringify({ error: parsed.error.flatten().fieldErrors }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const { path, referrer, sessionId, userEmail, token } = parsed.data;
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // Get IP from headers (Supabase/Cloudflare provides this)
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
                req.headers.get("cf-connecting-ip") ||
                req.headers.get("x-real-ip") ||
                "unknown";
-    
     const userAgent = req.headers.get("user-agent") || "";
-
-    // Parse device info
     const { deviceType, browser, os } = parseUserAgent(userAgent);
-
-    // Get geolocation
     const geo = await getGeoFromIP(ip);
-
-    // Format location string
-    const locationStr = geo.city && geo.region 
-      ? `${geo.city}, ${geo.region}` 
-      : geo.city || geo.region || "Unknown location";
-
-    // Parse referrer
+    const place = geo.city && geo.region ? `${geo.city}, ${geo.region}` : geo.city || geo.region || null;
+    const locationStr = place || "Unknown location";
     const referrerSource = parseReferrer(referrer || "");
+    // Search engines, test browsers and data-centre traffic are recorded but never counted or announced
+    const automated = isAutomatedVisit(userAgent, geo.hosting);
 
-    // Check if this is a returning visitor (same session in last 24h)
+    // Has this visitor been seen in the last day?
     const { data: existingVisit } = await supabaseClient
       .from("analytics_events")
-      .select("id, created_at")
+      .select("id")
       .eq("session_id", sessionId)
       .eq("event_type", "page_visit")
       .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
       .limit(1)
-      .single();
-
+      .maybeSingle();
     const isReturning = !!existingVisit;
 
-    // Log the visit to analytics_events
+    // A customer opening their estimate link: find whose it is
+    let estimate: { id: string; contactName: string | null; eventName: string | null } | null = null;
+    let estimateRecentlyAnnounced = false;
+    if (token && path.startsWith("/estimate")) {
+      const { data: inv } = await supabaseClient
+        .from("invoices")
+        .select("id, quote_requests!invoices_quote_request_id_fkey(contact_name, event_name)")
+        .eq("customer_access_token", token)
+        .maybeSingle();
+      if (inv) {
+        // deno-lint-ignore no-explicit-any
+        const q = (inv as any).quote_requests;
+        estimate = { id: inv.id, contactName: q?.contact_name ?? null, eventName: q?.event_name ?? null };
+        const { data: recent } = await supabaseClient
+          .from("analytics_events")
+          .select("id")
+          .eq("event_type", "page_visit")
+          .eq("entity_id", inv.id)
+          .gte("created_at", new Date(Date.now() - ESTIMATE_ALERT_COOLDOWN_MINUTES * 60 * 1000).toISOString())
+          .limit(1)
+          .maybeSingle();
+        estimateRecentlyAnnounced = !!recent;
+      }
+    }
+
     const { error: insertError } = await supabaseClient
       .from("analytics_events")
       .insert({
         event_type: "page_visit",
-        entity_type: "visitor",
+        entity_type: estimate ? "invoice" : "visitor",
+        entity_id: estimate?.id ?? null,
         ip_address: ip,
         user_agent: userAgent,
         referrer: referrer || null,
@@ -191,102 +224,70 @@ Deno.serve(async (req) => {
           geo,
           referrer_source: referrerSource,
           is_returning: isReturning,
+          is_automated: automated,
           user_email: userEmail || null,
         },
       });
+    if (insertError) console.error("Failed to log visit:", insertError);
 
-    if (insertError) {
-      console.error("Failed to log visit:", insertError);
-    }
+    // Programs and signed-in team members are never announced
+    if (automated || userEmail) return json({ success: true, tracked: true, notified: [] });
 
-    // Check if any admin wants visitor alerts
-    const { data: alertPrefs } = await supabaseClient
-      .from("admin_notification_preferences")
-      .select("user_id")
-      .eq("visitor_alerts", true);
+    // Each alert type goes only to the admins who switched it on (checked by send-push-notification)
+    const alerts: { alertType: "visitor" | "visitor_surge" | "estimate_view"; message: PushMessage }[] = [];
 
-    if (!alertPrefs || alertPrefs.length === 0) {
-      console.log("No admins subscribed to visitor alerts");
-      return new Response(
-        JSON.stringify({ success: true, tracked: true, notified: false }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Rate limit: don't spam notifications for same session
-    // Only notify for first visit or significant page (quote pages)
-    const isSignificantPage = path.includes("request-quote") || path.includes("estimate");
-    
-    if (isReturning && !isSignificantPage) {
-      console.log("Skipping notification for returning visitor on non-significant page");
-      return new Response(
-        JSON.stringify({ success: true, tracked: true, notified: false, reason: "rate_limited" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Build notification message
-    let title = "👀 New Visitor";
-    let messageBody = `Someone from ${locationStr} is viewing ${formatPageName(path)}`;
-    
-    if (isReturning) {
-      title = "🔄 Returning Visitor";
-      messageBody = `A visitor is back on ${formatPageName(path)}`;
-    }
-    
-    if (userEmail) {
-      title = "👋 Customer Online";
-      messageBody = `${userEmail} is viewing ${formatPageName(path)}`;
-    }
-
-    // Add device info
-    messageBody += ` (${deviceType} • ${browser})`;
-
-    // Add referrer if notable
-    if (referrerSource !== "Direct" && !isReturning) {
-      messageBody += ` via ${referrerSource}`;
-    }
-
-    // Send push notification to all subscribed admins
-    const { data: pushResult, error: pushError } = await supabaseClient
-      .functions.invoke("send-push-notification", {
-        body: {
+    if (estimate) {
+      if (!estimateRecentlyAnnounced) {
+        alerts.push({
+          alertType: "estimate_view",
+          message: estimateOpenedMessage({ ...estimate, place, invoiceId: estimate.id }),
+        });
+      }
+    } else if (!isCustomerOrTeamPath(path)) {
+      // Every visit: once when someone arrives, and again if they reach a quote form
+      if (!isReturning || path.includes("request-quote")) {
+        alerts.push({
           alertType: "visitor",
+          message: visitMessage({ place, path, device: deviceType, source: referrerSource, sessionId }),
+        });
+      }
+      // Busy spell: several nearby visitors from one town in a short time
+      if (!isReturning && geo.city && isNearby(geo.region)) {
+        const { data: recentVisits } = await supabaseClient
+          .from("analytics_events")
+          .select("session_id")
+          .eq("event_type", "page_visit")
+          .eq("metadata->geo->>city", geo.city)
+          .eq("metadata->>is_automated", "false")
+          .gte("created_at", new Date(Date.now() - SURGE_WINDOW_MINUTES * 60 * 1000).toISOString())
+          .limit(1000);
+        const visitors = new Set((recentVisits || []).map((r) => r.session_id)).size;
+        if (isSurgeStep(visitors)) {
+          alerts.push({ alertType: "visitor_surge", message: surgeMessage(geo.city, visitors) });
+        }
+      }
+    }
+
+    const notified: string[] = [];
+    for (const { alertType, message } of alerts) {
+      const { error: pushError } = await supabaseClient.functions.invoke("send-push-notification", {
+        body: {
+          alertType,
           payload: {
-            title,
-            body: messageBody,
+            title: message.title,
+            body: message.body,
             icon: "/icon-192.png",
             badge: "/icon-192.png",
-            tag: "visitor-alert",
-            data: {
-              url: "/admin",
-              sessionId,
-              path,
-            },
+            tag: message.tag,
+            data: { url: message.url },
           },
         },
       });
-
-    if (pushError) {
-      console.error("Push notification failed:", pushError);
-    } else {
-      console.log("Push result:", pushResult);
+      if (pushError) console.error(`Push failed (${alertType}):`, pushError);
+      else notified.push(alertType);
     }
 
-    return new Response(
-      JSON.stringify({ 
-        success: true, 
-        tracked: true, 
-        notified: !pushError,
-        visitor: {
-          location: locationStr,
-          device: deviceType,
-          browser,
-          isReturning,
-        }
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return json({ success: true, tracked: true, notified });
   } catch (error) {
     console.error("Track visitor error:", error);
     return new Response(

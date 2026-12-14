@@ -36,6 +36,8 @@ import { AttentionBar, AttentionPanel, type AttentionKey } from './AttentionBar'
 import { SubmissionsPanel } from './SubmissionsPanel';
 import { ChangeRequestsPanel } from './ChangeRequestsPanel';
 import { useChangeRequests } from '@/hooks/useChangeRequests';
+import { useEventBuzz } from '@/hooks/useEventBuzz';
+import { describeBuzz } from '../../../../supabase/functions/_shared/visitorAlerts';
 import { EventRowMenu, type RowAction } from './EventRowMenu';
 import { StatusPill, statusTone, toneFromClasses, type Tone } from './StatusPill';
 import { classifyAttention, owesMoney, pendingChangeRequests } from '@/lib/eventAttention';
@@ -268,6 +270,10 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
   );
   // Customer change requests: counted until answered, and flagged on the event they belong to.
   const { data: changeRequests } = useChangeRequests();
+  // Website visits in the two days after a booked event: a quiet line on past events only.
+  const { data: buzzByEvent } = useEventBuzz();
+  const buzzLine = (eventId: string) => describeBuzz(buzzByEvent?.get(eventId));
+  const BUZZ_HINT = 'People who visited the website in the 2 days after this event started, from the Carolinas and Georgia. Phones often show as Charlotte or Atlanta. Events on the same day share these visits.';
   const changes = useMemo(() => pendingChangeRequests(changeRequests || []), [changeRequests]);
   const eventForInvoice = useCallback((invoiceId: string | null) => {
     if (!invoiceId) return undefined;
@@ -710,6 +716,12 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           <span>Edited: {formatDateTimeShortET(event.updated_at)}</span>
                         )}
                       </div>
+                      {buzzLine(event.id) && (
+                        <p className="mb-2 flex items-start gap-1.5 text-xs text-muted-foreground" title={BUZZ_HINT}>
+                          <Globe className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span><span className="sr-only">After the event: </span>{buzzLine(event.id)}</span>
+                        </p>
+                      )}
                       
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 mb-3">
                         {invoice ? (
@@ -789,6 +801,12 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                         <p className="text-xs text-muted-foreground truncate" title={`${event.event_name} · ${event.email}`}>
                           {event.event_name} · {event.guest_count} guests
                         </p>
+                        {buzzLine(event.id) && (
+                          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground" title={BUZZ_HINT}>
+                            <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate"><span className="sr-only">After the event: </span>{buzzLine(event.id)}</span>
+                          </p>
+                        )}
                       </TableCell>
                       <TableCell>
                         <StatusPill tone={statusTone(event.workflow_status)}>{formatStatus(event.workflow_status)}</StatusPill>
