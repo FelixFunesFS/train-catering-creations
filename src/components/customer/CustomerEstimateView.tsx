@@ -20,8 +20,8 @@ import { PaymentCard } from './PaymentCard';
 import { EventOverview } from './EventOverview';
 import { StatusPill, toneFromClasses } from '@/components/admin/events/StatusPill';
 import { StandardTermsAndConditions } from '@/components/shared/StandardTermsAndConditions';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Loader2, AlertCircle, ChevronDown } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Loader2, AlertCircle } from 'lucide-react';
 import { formatDate, formatCurrency } from '@/utils/formatters';
 import { calculatePaymentProgress, type Milestone } from '@/utils/paymentFormatters';
 import { customerFacingNote } from '../../../supabase/functions/_shared/customerNote';
@@ -157,10 +157,7 @@ export function CustomerEstimateView() {
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     document.getElementById(id)?.scrollIntoView({ behavior, block: 'start' });
   };
-  const openTerms = () => {
-    setTermsOpen(true);
-    requestAnimationFrame(() => jumpTo('terms'));
-  };
+  const openTerms = () => setTermsOpen(true);
   const jumpLink = 'rounded px-2 py-1 text-sm text-navy-foreground/80 underline-offset-4 hover:text-navy-foreground hover:underline';
 
   const actionProps = {
@@ -233,14 +230,14 @@ export function CustomerEstimateView() {
         </div>
       </header>
 
-      <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:pt-10 lg:pb-0 ${isActionable ? 'max-lg:pb-48' : ''}`}>
+      <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:pt-6 lg:pb-0`}>
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-10 lg:items-start">
-          {/* From lg the summary column stays in view under the top bars (72px site header + 48px slim bar + 16px gap).
-              Approve and the amount due stay on top; on a short screen the column scrolls on its own rather than being cut off. */}
-          <aside className="max-lg:contents lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-152px)] lg:overflow-y-auto lg:overscroll-contain lg:space-y-3">
+          {/* From lg the summary column (decision, event facts, payment plan) stays in view under the top bars
+              (72px site header + 48px slim bar + 16px gap) and clear of the footer; on a short screen it scrolls on its own. */}
+          <aside className="max-lg:contents lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-208px)] lg:overflow-y-auto lg:overscroll-contain lg:flex lg:flex-col lg:gap-3 lg:[&>*]:shrink-0">
             {/* Decision bar: stays within thumb reach on phones and tablets, sits at the top of the summary column from lg */}
             {isActionable && (
-              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-4">
+              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-2 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-3">
                 <div className="mx-auto flex w-full max-w-xl items-baseline justify-between gap-3">
                   <span className="text-sm text-muted-foreground">Estimate total</span>
                   <span className="text-lg font-semibold tabular-nums text-foreground">{formatCurrency(invoice.total_amount)}</span>
@@ -252,7 +249,9 @@ export function CustomerEstimateView() {
               </div>
             )}
 
-            <div id="payment" className={`scroll-mt-20 lg:scroll-mt-[136px] ${showPaymentFirst ? 'max-lg:order-2' : 'max-lg:order-4'}`}>
+            <EventOverview quote={quote} className="max-lg:order-1" />
+
+            <div id="payment" className={`scroll-mt-20 lg:scroll-mt-[136px] ${showPaymentFirst ? 'max-lg:order-2 lg:order-first' : 'max-lg:order-4'}`}>
               <PaymentCard
                 invoiceId={invoice.id}
                 totalAmount={invoice.total_amount}
@@ -264,20 +263,9 @@ export function CustomerEstimateView() {
                 payments={estimateData.payments}
               />
             </div>
-
-            <div className="max-lg:order-8">
-              <DownloadPdfButton
-                invoiceId={invoice.id}
-                invoiceNumber={invoice.invoice_number}
-                accessToken={token}
-                status={invoice.workflow_status}
-              />
-            </div>
           </aside>
 
-          <div className="max-lg:contents lg:space-y-10 lg:pb-10 min-w-0">
-            <EventOverview quote={quote} wide className="max-lg:order-1" />
-
+          <div className="max-lg:contents lg:space-y-8 lg:pb-10 min-w-0">
             <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0 scroll-mt-20 lg:scroll-mt-[136px]">
               <h2 id="portal-menu" className={sectionTitle}>Your menu</h2>
               <p className="mt-1 text-sm text-muted-foreground text-pretty">
@@ -312,18 +300,14 @@ export function CustomerEstimateView() {
               </div>
             )}
 
-            <Collapsible open={termsOpen} onOpenChange={setTermsOpen} id="terms" className="max-lg:order-7 scroll-mt-20 lg:scroll-mt-[136px] border-y border-border">
-              <CollapsibleTrigger className="group flex min-h-[48px] w-full items-center justify-between gap-3 py-3 text-left">
-                <span className="font-medium text-foreground">Terms & Conditions</span>
-                <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden="true" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="pb-4">
-                <StandardTermsAndConditions
-                  eventType={quote.compliance_level === 'government' ? 'government' : 'standard'}
-                  variant="compact"
-                />
-              </CollapsibleContent>
-            </Collapsible>
+            <div className="max-lg:order-8 lg:max-w-xs">
+              <DownloadPdfButton
+                invoiceId={invoice.id}
+                invoiceNumber={invoice.invoice_number}
+                accessToken={token}
+                status={invoice.workflow_status}
+              />
+            </div>
 
             <section aria-labelledby="portal-help" className="max-lg:order-9 text-sm text-muted-foreground">
               <h2 id="portal-help" className="font-medium text-foreground">Questions? We're a call away.</h2>
@@ -337,12 +321,26 @@ export function CustomerEstimateView() {
         </div>
       </div>
 
-      <footer className={`border-t border-border bg-gradient-to-br from-background via-muted/20 to-background text-muted-foreground py-5 ${isActionable ? '' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>
+      <footer className={`border-t border-border bg-gradient-to-br from-background via-muted/20 to-background text-muted-foreground py-5 ${isActionable ? 'max-lg:pb-48' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>
         <div className="mx-auto max-w-6xl px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-center">
           <p>© {new Date().getFullYear()} Soul Train's Eatery. Family-run in Charleston's Lowcountry.</p>
-          <a href="/privacy-policy" className="underline-offset-4 hover:underline hover:text-foreground">Privacy Policy</a>
+          <p className="flex items-center gap-4">
+            <button type="button" onClick={openTerms} className="underline-offset-4 hover:underline hover:text-foreground">Terms & Conditions</button>
+            <a href="/privacy-policy" className="underline-offset-4 hover:underline hover:text-foreground">Privacy Policy</a>
+          </p>
         </div>
       </footer>
+
+      {/* The agreement is read in a pop-up, opened from the line beside Approve, the slim bar and the footer */}
+      <Dialog open={termsOpen} onOpenChange={setTermsOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-elegant text-xl">Terms & Conditions</DialogTitle>
+            <DialogDescription>The agreement that applies when you approve this {docTitle.toLowerCase()}.</DialogDescription>
+          </DialogHeader>
+          <StandardTermsAndConditions eventType={quote.compliance_level === 'government' ? 'government' : 'standard'} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1096,6 +1096,10 @@ body.admin-flat,
 body.admin-flat > #root {
   overflow-x: clip;
 }
+/* An open dialog or sheet locks scrolling with `overflow: hidden` on body, which has the same effect; keep it clipped so sticky bars and the estimate's summary column do not jump behind the overlay. */
+html body.admin-flat[data-scroll-locked] {
+  overflow: clip !important;
+}
 
 /* Customer estimate page: shares the flat, calm rules above (body carries both classes) and swaps the slate for the business card's midnight navy. */
 .portal-folio {

@@ -61,36 +61,37 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
   const serviceTax = Math.round(subtotal * 0.07);
 
   return (
-    <div className="space-y-4">
-      {/* Line items under small group headings (shown only when there is more than one group) */}
-      <div className="space-y-4">
+    <div className="space-y-3">
+      {/* Line items under small group headings (shown only when there is more than one group); rows are kept
+          tight so a typical menu and its totals fit one desktop screen beside the summary column */}
+      <div className="space-y-3">
         {groups.map((group) => (
           <div key={group.label}>
             {groups.length > 1 && (
-              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</h3>
+              <h3 className="border-b border-border pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{group.label}</h3>
             )}
             <div>
             {group.items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-start justify-between py-3 lg:py-2.5 border-b border-border/50 last:border-0"
+                className="flex items-start justify-between gap-4 py-2 lg:py-1.5 border-b border-border/50 last:border-0"
               >
-                <div className="flex-1 min-w-0 pr-4">
-                  <p className="font-medium text-foreground">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground">
                     {item.title}
+                    {(item.quantity > 1 || item.category === 'dietary') && (
+                      <span className="ml-2 whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground">
+                        {item.quantity} × {formatCurrency(item.unit_price)}
+                      </span>
+                    )}
                   </p>
                   {item.description && (
-                    <p className="text-sm text-muted-foreground mt-0.5">
+                    <p className="text-[13px] leading-snug text-muted-foreground">
                       {item.description}
                     </p>
                   )}
-                  {(item.quantity > 1 || item.category === 'dietary') && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {item.quantity} × {formatCurrency(item.unit_price)}
-                    </p>
-                  )}
                 </div>
-                <p className="font-medium text-foreground whitespace-nowrap tabular-nums">
+                <p className="text-sm font-medium text-foreground whitespace-nowrap tabular-nums">
                   {formatCurrency(item.total_price)}
                 </p>
               </div>
@@ -101,10 +102,10 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
       </div>
 
       {/* Totals Section */}
-      <div className="pt-4 border-t-2 border-border space-y-2">
+      <div className="pt-3 border-t-2 border-border space-y-1.5">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal</span>
-          <span className="font-medium">{formatCurrency(subtotal)}</span>
+          <span className="font-medium tabular-nums">{formatCurrency(subtotal)}</span>
         </div>
         
         {taxAmount > 0 && (
@@ -121,8 +122,8 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
         )}
         
         <div className="flex justify-between pt-2 border-t border-border">
-          <span className="text-lg font-bold text-foreground">Total</span>
-          <span className="text-lg font-bold text-foreground tabular-nums">{formatCurrency(total)}</span>
+          <span className="text-base font-semibold text-foreground">Total</span>
+          <span className="text-base font-semibold text-foreground tabular-nums">{formatCurrency(total)}</span>
         </div>
       </div>
     </div>

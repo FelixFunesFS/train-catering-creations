@@ -273,7 +273,8 @@ export function PaymentCard({
           </div>
         )}
 
-        {/* Progress Section */}
+        {/* Progress: only once there is something to track (after approval or a first payment) */}
+        {(showPaymentActions || amountPaid > 0) && (
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Payment Progress</span>
@@ -285,6 +286,7 @@ export function PaymentCard({
             <span>Remaining: {formatPaymentCurrency(remaining)}</span>
           </div>
         </div>
+        )}
 
         {/* Milestone Schedule */}
         <div className="">
@@ -295,10 +297,10 @@ export function PaymentCard({
             return (
               <div
                 key={milestone.id || index}
-                className="flex items-center justify-between gap-3 py-3 border-b border-border/60 last:border-0"
+                className="flex items-center justify-between gap-3 py-3 lg:py-2 border-b border-border/60 last:border-0"
               >
                 <div>
-                  <p className="font-medium text-foreground flex items-center gap-2">
+                  <p className="font-medium lg:text-sm text-foreground flex items-center gap-2">
                     {getMilestoneLabel(milestone.milestone_type)}
                     {isPaid && (
                       <Badge variant="outline" className="border-success/40 text-success text-xs">
@@ -311,7 +313,7 @@ export function PaymentCard({
                       </Badge>
                     )}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm lg:text-[13px] text-muted-foreground">
                     {milestone.percentage}% of total
                     {milestone.due_date && !isPaid && ` • Due ${formatDate(milestone.due_date)}`}
                     {isPaid && receipts[index] && ` • Paid ${new Date(receipts[index]!.paidAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} via ${receipts[index]!.method}`}
