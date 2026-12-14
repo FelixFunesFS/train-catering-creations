@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Phone, Mail, MapPin, Clock, Facebook, Star } from "lucide-react";
-export const Footer = () => {
+import { Phone, Mail, MapPin, Clock, Facebook, Star, Globe } from "lucide-react";
+// `websiteLink` adds the site address to the contact list, for pages reached from an emailed link (the estimate page).
+export const Footer = ({ websiteLink = false }: { websiteLink?: boolean } = {}) => {
   const currentYear = new Date().getFullYear();
   const navigationLinks = [{
     name: "Home",
@@ -80,6 +81,12 @@ export const Footer = () => {
                 <Mail className="h-5 w-5 text-primary" />
                 <span className="group-hover:translate-x-1 transition-transform duration-200">soultrainseatery@gmail.com</span>
               </a>
+              {websiteLink && (
+                <a href="https://www.soultrainseatery.com" className="flex items-center space-x-3 text-sm text-muted-foreground hover:text-primary transition-all duration-200 group">
+                  <Globe className="h-5 w-5 text-primary" />
+                  <span className="group-hover:translate-x-1 transition-transform duration-200">www.soultrainseatery.com</span>
+                </a>
+              )}
               <div className="flex items-start space-x-3 text-sm text-muted-foreground">
                 <MapPin className="h-5 w-5 mt-0.5 text-primary" />
                 <div>

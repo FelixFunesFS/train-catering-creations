@@ -18,6 +18,7 @@ import { EstimateLineItems } from './EstimateLineItems';
 import { CustomerActions, DownloadPdfButton } from './CustomerActions';
 import { PaymentCard } from './PaymentCard';
 import { EventOverview } from './EventOverview';
+import { Footer } from '@/components/Footer';
 import { StatusPill, toneFromClasses } from '@/components/admin/events/StatusPill';
 import { StandardTermsAndConditions } from '@/components/shared/StandardTermsAndConditions';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -159,7 +160,6 @@ export function CustomerEstimateView() {
   };
   const openTerms = () => setTermsOpen(true);
   const jumpLink = 'rounded px-2 py-1.5 text-sm text-navy-foreground/80 underline-offset-4 hover:text-navy-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
-  const footerLink = 'inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
   const textLink = 'rounded-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
   // The brand mark is drawn in gold from the logo's shape, so no brand red lands on the navy heading.
   const logoMark = (size: string) => (
@@ -220,7 +220,8 @@ export function CustomerEstimateView() {
       </nav>
 
       <header ref={setHeroEl} className="portal-heading bg-navy-dark text-navy-foreground">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 lg:flex-row lg:items-center lg:gap-8 lg:px-8 lg:py-6">
+        <div className="mx-auto w-full max-w-6xl px-4 py-5 lg:px-8">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
           {/* Brand lockup: mark beside the name on phones, stacked above it from lg */}
           <div className="flex shrink-0 items-center gap-3 lg:flex-col lg:gap-1.5 lg:border-r lg:border-navy-foreground/15 lg:pr-8">
             {logoMark('h-9 w-9 lg:h-12 lg:w-12')}
@@ -231,9 +232,7 @@ export function CustomerEstimateView() {
             {firstName ? `Prepared for ${quote.contact_name}` : `Your ${docTitle}`}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-base text-navy-foreground/85 text-pretty">
-              {quote.event_name} <span aria-hidden="true">·</span> {formatDate(quote.event_date)}
-            </p>
+            <p className="text-base text-navy-foreground/85 text-pretty">{quote.event_name}</p>
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill tone={toneFromClasses(estimateStatus.color)}>{docTitle} {estimateStatus.label.toLowerCase()}</StatusPill>
               {paymentStatus?.showBadge && (
@@ -246,12 +245,12 @@ export function CustomerEstimateView() {
           </div>
           </div>
         </div>
+          {/* Event facts live in the heading, so nothing about the event is repeated further down */}
+          <EventOverview quote={quote} className="mt-4 border-t border-navy-foreground/15 pt-4" />
+        </div>
       </header>
 
       <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:pt-6 lg:pb-0`}>
-        {/* Event at a glance: one full-width row of facts from lg, so the summary column holds only the decision and the payment plan */}
-        <EventOverview quote={quote} titleClassName={sectionTitle} className="mb-6 lg:mb-8" />
-
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-12 lg:items-start">
           {/* From lg the summary column (decision, PDF, payment plan) stays in view under the slim bar (48px + 16px gap);
               on a short screen it scrolls on its own. */}
@@ -304,7 +303,7 @@ export function CustomerEstimateView() {
                   <span className="font-medium">Dual entrée.</span> Both meats are served to every guest, two servings each.
                 </p>
               )}
-              <div className="mt-5 lg:mt-6">
+              <div className="mt-4">
                 <EstimateLineItems
                   lineItems={lineItems}
                   subtotal={invoice.subtotal}
@@ -313,6 +312,13 @@ export function CustomerEstimateView() {
                 />
               </div>
             </section>
+
+            {quote.special_requests && (
+              <section aria-labelledby="portal-requests" className="max-lg:order-5 border-t border-border pt-6">
+                <h2 id="portal-requests" className={sectionTitle}>Your requests</h2>
+                <p className="mt-2 max-w-prose text-sm leading-relaxed text-foreground whitespace-pre-line">{quote.special_requests}</p>
+              </section>
+            )}
 
             {catererNote && (
               <section aria-labelledby="portal-notes" className="max-lg:order-5 border-t border-border pt-6">
@@ -344,19 +350,13 @@ export function CustomerEstimateView() {
         </section>
       </div>
 
-      <footer className={`portal-footer py-8 text-center ${isActionable ? 'max-lg:pb-48' : 'pb-[calc(2rem+env(safe-area-inset-bottom))]'}`}>
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 px-4 lg:px-8">
-          <p className="font-script text-3xl font-bold leading-none">Soul Train's Eatery</p>
-          <p className="text-sm">Family-run catering, proudly serving Charleston's Lowcountry.</p>
-          <p className="flex flex-wrap items-center justify-center gap-x-6 text-sm">
-            <button type="button" onClick={openTerms} className={`${footerLink}`}>Terms & Conditions</button>
-            <a href="/privacy-policy" className={footerLink}>Privacy Policy</a>
-          </p>
-          <p className="text-xs opacity-90">© {new Date().getFullYear()} Soul Train's Eatery</p>
-        </div>
-      </footer>
+      {/* The website's own footer, in its own red; on phones it clears the fixed decision bar */}
+      <div className="portal-site-footer">
+        <Footer websiteLink />
+        {isActionable && <div aria-hidden="true" className="h-44 bg-primary-dark lg:hidden" />}
+      </div>
 
-      {/* The agreement is read in a pop-up, opened from the line beside Approve, the slim bar and the footer */}
+      {/* The agreement is read in a pop-up, opened from the line beside Approve and the slim bar */}
       <Dialog open={termsOpen} onOpenChange={setTermsOpen}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>

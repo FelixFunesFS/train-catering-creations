@@ -1118,15 +1118,13 @@ html body.admin-flat[data-scroll-locked] {
 .portal-folio .bg-navy-dark :focus-visible {
   outline-color: hsl(var(--gold));
 }
-/* The page's --primary is navy, so the website's brand red for the footer band gets its own token (white text reads at over 6:1). */
-.portal-folio {
-  --brand-red: 348 83% 40%;
-  --brand-red-foreground: 0 0% 100%;
-}
-.portal-folio .portal-footer {
-  background-color: hsl(var(--brand-red));
-  color: hsl(var(--brand-red-foreground));
-}
-.portal-folio .portal-footer :focus-visible {
-  outline-color: hsl(var(--brand-red-foreground));
+/* The page's --primary is navy; the website footer shown at the bottom gets the site's own red back. */
+.portal-folio .portal-site-footer {
+  --primary: 348 83% 47%;
+  --primary-light: 348 83% 62%;
+  --primary-dark: 348 83% 32%;
+  --primary-glow: 348 83% 47%;
+  --ring: 0 80% 45%;
+  /* Solid page colour behind the footer's see-through gradient. */
+  background-color: hsl(var(--background));
 }

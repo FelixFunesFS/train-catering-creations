@@ -20,15 +20,6 @@ interface EstimateLineItemsProps {
   total: number;
 }
 
-// Reading groups for the customer; rows keep their saved order inside each group.
-const GROUP_OF: Record<string, string> = {
-  package: 'Meal', proteins: 'Meal', protein: 'Meal', dietary: 'Meal',
-  appetizers: 'Appetizers',
-  sides: 'Sides', side: 'Sides',
-  beverages: 'Drinks and desserts', desserts: 'Drinks and desserts',
-  service: 'Service and supplies', service_addon: 'Service and supplies', supplies: 'Service and supplies', equipment: 'Service and supplies',
-};
-
 export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: EstimateLineItemsProps) {
   // Sort line items by sort_order first, then created_at for stable ordering
   // This matches the email template and admin view ordering
@@ -44,63 +35,43 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
     });
   }, [lineItems]);
 
-  const groups = useMemo(() => {
-    const out: { label: string; items: LineItem[] }[] = [];
-    for (const item of sortedLineItems) {
-      const label = GROUP_OF[item.category] ?? 'Other';
-      const group = out.find(g => g.label === label);
-      if (group) group.items.push(item);
-      else out.push({ label, items: [item] });
-    }
-    return out;
-  }, [sortedLineItems]);
-
   // Calculate tax breakdown using same method as email template for consistency
   // 2% hospitality tax + 7% service tax = 9% total
   const hospitalityTax = Math.round(subtotal * 0.02);
   const serviceTax = Math.round(subtotal * 0.07);
 
   return (
-    <div className="space-y-6">
-      {/* Line items under small group headings (shown only when there is more than one group). The dish name leads
-          each row; what is in it and how the price was reached share one quiet second line; only totals are bold. */}
-      <div className="space-y-8">
-        {groups.map((group) => (
-          <div key={group.label}>
-            {groups.length > 1 && (
-              <h3 className="border-b border-border pb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{group.label}</h3>
-            )}
-            <div>
-            {group.items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-6 py-3 border-b border-border/50 last:border-0"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-medium leading-snug text-foreground">{item.title}</p>
-                  {(item.description || item.quantity > 1 || item.category === 'dietary') && (
-                    <p className="mt-0.5 max-w-prose text-sm leading-relaxed text-muted-foreground">
-                      {item.description}
-                      {(item.quantity > 1 || item.category === 'dietary') && (
-                        <span className="whitespace-nowrap tabular-nums">
-                          {item.description ? ' · ' : ''}{item.quantity} × {formatCurrency(item.unit_price)}
-                        </span>
-                      )}
-                    </p>
+    <div className="space-y-4">
+      {/* One plain list in the saved order. The dish name leads each row; what is in it and how the price was
+          reached share one quiet second line; only totals are bold. */}
+      <div>
+        {sortedLineItems.map((item) => (
+          <div
+            key={item.id}
+            className="flex items-start justify-between gap-6 border-b border-border/50 py-2 first:pt-0 last:border-0"
+          >
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] font-medium leading-snug text-foreground">{item.title}</p>
+              {(item.description || item.quantity > 1 || item.category === 'dietary') && (
+                <p className="max-w-prose text-sm leading-snug text-muted-foreground">
+                  {item.description}
+                  {(item.quantity > 1 || item.category === 'dietary') && (
+                    <span className="whitespace-nowrap tabular-nums">
+                      {item.description ? ' · ' : ''}{item.quantity} × {formatCurrency(item.unit_price)}
+                    </span>
                   )}
-                </div>
-                <p className="text-base text-foreground whitespace-nowrap tabular-nums">
-                  {formatCurrency(item.total_price)}
                 </p>
-              </div>
-            ))}
+              )}
             </div>
+            <p className="text-[15px] leading-snug text-foreground whitespace-nowrap tabular-nums">
+              {formatCurrency(item.total_price)}
+            </p>
           </div>
         ))}
       </div>
 
       {/* Totals Section */}
-      <div className="pt-4 border-t-2 border-border space-y-2">
+      <div className="pt-3 border-t-2 border-border space-y-1.5">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal</span>
           <span className="tabular-nums">{formatCurrency(subtotal)}</span>
