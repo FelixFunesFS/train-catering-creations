@@ -76,7 +76,7 @@ export interface PushMessage {
 }
 
 export function visitMessage(v: { place: string | null; path: string; device: string; source: string | null; sessionId: string }): PushMessage {
-  const who = v.place ? `Someone near ${v.place}` : "Someone";
+  const who = v.place ? `Someone near ${v.place}` : "Someone (location unavailable)";
   const via = v.source && v.source !== "Direct" ? `, from ${v.source}` : "";
   return {
     title: "Website visitor",

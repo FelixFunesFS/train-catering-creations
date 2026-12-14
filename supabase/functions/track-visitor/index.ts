@@ -1,16 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { internalHeaders } from "../_shared/security.ts";
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { createGeoResolver } from '../_shared/visitGeo.ts';
 import {
   ESTIMATE_ALERT_COOLDOWN_MINUTES, SURGE_WINDOW_MINUTES, estimateOpenedMessage, isAutomatedVisit,
   isCustomerOrTeamPath, isNearby, isSurgeStep, surgeMessage, visitMessage, type PushMessage,
 } from "../_shared/visitorAlerts.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+const getGeoFromIP = createGeoResolver();
 
 const VisitSchema = z.object({
   path: z.string().min(1).max(300),
@@ -20,15 +18,6 @@ const VisitSchema = z.object({
   // The estimate link's token, used only to name the customer in the alert; never stored
   token: z.string().uuid().nullish(),
 });
-
-interface GeoLocation {
-  city?: string;
-  region?: string;
-  country?: string;
-  lat?: number;
-  lon?: number;
-  hosting?: boolean;
-}
 
 // Parse user agent to extract device info
 function parseUserAgent(userAgent: string): { deviceType: string; browser: string; os: string } {
@@ -50,42 +39,13 @@ function parseUserAgent(userAgent: string): { deviceType: string; browser: strin
 
   // OS
   let os = "Unknown";
-  if (ua.includes("windows")) os = "Windows";
+  if (ua.includes("iphone") || ua.includes("ipad")) os = "iOS";
+  else if (ua.includes("windows")) os = "Windows";
   else if (ua.includes("mac")) os = "macOS";
-  else if (ua.includes("iphone") || ua.includes("ipad")) os = "iOS";
   else if (ua.includes("android")) os = "Android";
   else if (ua.includes("linux")) os = "Linux";
 
   return { deviceType, browser, os };
-}
-
-// Get geolocation from IP (using free ip-api.com)
-async function getGeoFromIP(ip: string): Promise<GeoLocation> {
-  try {
-    // Skip localhost/private IPs
-    if (ip === "127.0.0.1" || ip.startsWith("192.168.") || ip.startsWith("10.") || ip === "::1") {
-      return { city: "Local", region: "Development", country: "US" };
-    }
-
-    const response = await fetch(`http://ip-api.com/json/${ip}?fields=city,regionName,country,lat,lon,hosting`);
-    if (!response.ok) {
-      await response.text();
-      return {};
-    }
-    
-    const data = await response.json();
-    return {
-      city: data.city,
-      region: data.regionName,
-      country: data.country,
-      lat: data.lat,
-      lon: data.lon,
-      hosting: data.hosting === true,
-    };
-  } catch (error) {
-    console.error("Geo lookup failed:", error);
-    return {};
-  }
 }
 
 // Parse referrer to friendly name
@@ -162,9 +122,9 @@ Deno.serve(async (req) => {
                "unknown";
     const userAgent = req.headers.get("user-agent") || "";
     const { deviceType, browser, os } = parseUserAgent(userAgent);
-    const geo = await getGeoFromIP(ip);
+    const geo = await getGeoFromIP(ip, req.headers);
     const place = geo.city && geo.region ? `${geo.city}, ${geo.region}` : geo.city || geo.region || null;
-    const locationStr = place || "Unknown location";
+    const locationStr = place || geo.country || "Location unavailable";
     const referrerSource = parseReferrer(referrer || "");
     // Search engines, test browsers and data-centre traffic are recorded but never counted or announced
     const automated = isAutomatedVisit(userAgent, geo.hosting);

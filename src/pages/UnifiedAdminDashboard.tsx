@@ -7,10 +7,11 @@ import { EmailTemplatePreview } from '@/components/admin/settings/EmailTemplateP
 import { EmailDeliveryPanel } from '@/components/admin/settings/EmailDeliveryPanel';
 import { NotificationPreferencesPanel } from '@/components/admin/settings/NotificationPreferencesPanel';
 import { ReportsView } from '@/components/admin/reports';
+import { WebsiteVisits } from '@/components/admin/WebsiteVisits';
 import { ViewHelpCard } from '@/components/admin/help/ViewHelpCard';
 import { Mail, Cog, Bell } from 'lucide-react';
 
-export type AdminView = 'events' | 'billing' | 'settings' | 'reports';
+export type AdminView = 'events' | 'billing' | 'settings' | 'reports' | 'visits';
 
 export function UnifiedAdminDashboard() {
   const [searchParams] = useSearchParams();
@@ -26,6 +27,7 @@ export function UnifiedAdminDashboard() {
         )}
 
         {currentView === 'reports' && <ReportsView />}
+        {currentView === 'visits' && <WebsiteVisits />}
         
         {currentView === 'settings' && (
           <div className="space-y-4">

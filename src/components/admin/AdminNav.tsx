@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, CreditCard, Settings, LogOut, Users, BarChart3, BookOpen, MoreHorizontal, ChevronRight, MessagesSquare, type LucideIcon } from 'lucide-react';
+import { Calendar, CreditCard, Settings, LogOut, Users, BarChart3, Globe, BookOpen, MoreHorizontal, ChevronRight, MessagesSquare, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { openAdminAssistant } from './help/AdminAssistant';
@@ -21,6 +21,7 @@ const ADMIN_ITEMS: NavItem[] = [
   { icon: Calendar, label: 'Events', to: '/admin?view=events', view: 'events', primary: true },
   { icon: CreditCard, label: 'Billing', to: '/admin?view=billing', view: 'billing', primary: true },
   { icon: BarChart3, label: 'Reports', to: '/admin?view=reports', view: 'reports' },
+  { icon: Globe, label: 'Visits', to: '/admin?view=visits', view: 'visits' },
   { icon: Users, label: 'Staff', to: '/staff', path: '/staff', primary: true },
   { icon: Settings, label: 'Settings', to: '/admin?view=settings', view: 'settings' },
 ];

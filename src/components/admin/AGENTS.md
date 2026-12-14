@@ -1,0 +1,1 @@
+- Website Visits reads server-paginated analytics through WebsiteVisitsService and useWebsiteVisits with a refresh-time cutoff; why: history stays bounded, uses existing admin RLS, and new arrivals do not shift pages.

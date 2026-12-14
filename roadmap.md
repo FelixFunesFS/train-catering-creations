@@ -34,3 +34,9 @@
 - [ ] Move the per-screen tips ("Show tips") into the Help button so no tip line sits above the status row.
 - [ ] Signed-in check of the admin screens with real data - Phases 1 to 3 were checked with sample data because a live admin session is not available in the test environment.
 - [x] Customer estimate page: navy document layout, green Approve, decision bar fixed at the bottom on phones. Payment success/cancel pages and the customer clip (3) still show the old look.
+
+# Website visits history
+- [x] Add admin-only, paginated visit history with mobile cards and desktop rows.
+- [x] Harden existing geolocation with bounded caching, timeouts and throttling; preserve alert rules.
+- [x] Verify indexing and add missing monthly retention; 140 regression tests pass; sample-record pagination and layouts checked at 440, 768, 1024 and 1280px.
+- [ ] Live signed-in Website Visits read-back — blocked by externally managed Supabase session access; signed-out protection verified.
