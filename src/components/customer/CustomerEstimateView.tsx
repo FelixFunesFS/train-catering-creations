@@ -41,7 +41,7 @@ export function CustomerEstimateView() {
   const [heroPassed, setHeroPassed] = useState(false);
   useEffect(() => {
     if (!heroEl) return;
-    const io = new IntersectionObserver(([entry]) => setHeroPassed(!entry.isIntersecting), { rootMargin: '-72px 0px 0px 0px' });
+    const io = new IntersectionObserver(([entry]) => setHeroPassed(!entry.isIntersecting), { rootMargin: '0px' });
     io.observe(heroEl);
     return () => io.disconnect();
   }, [heroEl]);
@@ -158,7 +158,19 @@ export function CustomerEstimateView() {
     document.getElementById(id)?.scrollIntoView({ behavior, block: 'start' });
   };
   const openTerms = () => setTermsOpen(true);
-  const jumpLink = 'rounded px-2 py-1 text-sm text-navy-foreground/80 underline-offset-4 hover:text-navy-foreground hover:underline';
+  const jumpLink = 'rounded px-2 py-1.5 text-sm text-navy-foreground/80 underline-offset-4 hover:text-navy-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+  const textLink = 'rounded-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  // The brand mark is drawn in gold from the logo's shape, so no brand red lands on the navy heading.
+  const logoMark = (size: string) => (
+    <span
+      aria-hidden="true"
+      className={`block shrink-0 bg-gold ${size}`}
+      style={{
+        mask: 'url(/lovable-uploads/e9a7fbdd-021d-4e32-9cdf-9a1f20d396e9.png) center / contain no-repeat',
+        WebkitMask: 'url(/lovable-uploads/e9a7fbdd-021d-4e32-9cdf-9a1f20d396e9.png) center / contain no-repeat',
+      }}
+    />
+  );
 
   const actionProps = {
     invoiceId: invoice.id,
@@ -175,7 +187,7 @@ export function CustomerEstimateView() {
   const termsLine = (
     <p className="text-xs text-muted-foreground">
       By approving you agree to our{' '}
-      <button type="button" onClick={openTerms} className="underline underline-offset-2 text-foreground">Terms & Conditions</button>.
+      <button type="button" onClick={openTerms} className={`${textLink} text-foreground`}>Terms & Conditions</button>.
       {' '}No payment is taken when you approve.
     </p>
   );
@@ -187,9 +199,10 @@ export function CustomerEstimateView() {
     <div className="min-h-screen bg-background flex flex-col">
       <nav
         aria-label="Estimate sections"
-        className={`hidden lg:block fixed inset-x-0 top-[72px] z-40 bg-navy-dark text-navy-foreground border-b border-navy-foreground/10 transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-none ${heroPassed ? 'translate-y-0 opacity-100' : 'invisible -translate-y-full opacity-0'}`}
+        className={`hidden lg:block fixed inset-x-0 top-0 z-[60] bg-navy-dark text-navy-foreground border-b border-navy-foreground/10 transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-none ${heroPassed ? 'translate-y-0 opacity-100' : 'invisible -translate-y-full opacity-0'}`}
       >
         <div className="mx-auto flex h-12 w-full max-w-6xl items-center gap-4 px-8">
+          {logoMark('h-6 w-6')}
           <p className="min-w-0 flex-1 truncate text-sm">
             <span className="font-elegant text-base">{quote.contact_name || `Your ${docTitle}`}</span>
             <span className="text-navy-foreground/70"> · {quote.event_name} · {formatDate(quote.event_date)}</span>
@@ -206,11 +219,14 @@ export function CustomerEstimateView() {
       </nav>
 
       <header ref={setHeroEl} className="portal-heading bg-navy-dark text-navy-foreground">
-        <div className="mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:py-7">
-          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] text-gold">
-            Soul Train's Eatery <span aria-hidden="true">·</span> Charleston's Lowcountry
-          </p>
-          <h1 className="mt-2 font-elegant text-2xl sm:text-3xl leading-tight text-balance">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 lg:flex-row lg:items-center lg:gap-8 lg:px-8 lg:py-6">
+          {/* Brand lockup: mark beside the name on phones, stacked above it from lg */}
+          <div className="flex shrink-0 items-center gap-3 lg:flex-col lg:gap-1.5 lg:border-r lg:border-navy-foreground/15 lg:pr-8">
+            {logoMark('h-9 w-9 lg:h-12 lg:w-12')}
+            <p className="font-script text-2xl font-bold leading-none text-navy-foreground lg:text-[1.75rem] whitespace-nowrap">Soul Train's Eatery</p>
+          </div>
+          <div className="min-w-0">
+          <h1 className="font-elegant text-2xl sm:text-3xl leading-tight text-balance">
             {firstName ? `Prepared for ${quote.contact_name}` : `Your ${docTitle}`}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -227,20 +243,21 @@ export function CustomerEstimateView() {
               )}
             </div>
           </div>
+          </div>
         </div>
       </header>
 
       <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:pt-6 lg:pb-0`}>
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-10 lg:items-start">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] lg:gap-12 lg:items-start">
           {/* From lg the summary column (decision, event facts, payment plan) stays in view under the top bars
-              (72px site header + 48px slim bar + 16px gap) and clear of the footer; on a short screen it scrolls on its own. */}
-          <aside className="max-lg:contents lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-208px)] lg:overflow-y-auto lg:overscroll-contain lg:flex lg:flex-col lg:gap-3 lg:[&>*]:shrink-0">
+              the slim bar (48px + 16px gap; the site header has slid away by then); on a short screen it scrolls on its own. */}
+          <aside className="max-lg:contents lg:sticky lg:top-16 lg:max-h-[calc(100vh-80px)] lg:overflow-y-auto lg:overscroll-contain lg:flex lg:flex-col lg:gap-4 lg:[&>*]:shrink-0">
             {/* Decision bar: stays within thumb reach on phones and tablets, sits at the top of the summary column from lg */}
             {isActionable && (
-              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-2 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-3">
+              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-3 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-4">
                 <div className="mx-auto flex w-full max-w-xl items-baseline justify-between gap-3">
                   <span className="text-sm text-muted-foreground">Estimate total</span>
-                  <span className="text-lg font-semibold tabular-nums text-foreground">{formatCurrency(invoice.total_amount)}</span>
+                  <span className="text-lg lg:text-2xl font-semibold tabular-nums text-foreground">{formatCurrency(invoice.total_amount)}</span>
                 </div>
                 <div className="mx-auto w-full max-w-xl space-y-2">
                   <CustomerActions {...actionProps} autoApprove={shouldAutoApprove} layout="bar" />
@@ -251,7 +268,7 @@ export function CustomerEstimateView() {
 
             <EventOverview quote={quote} className="max-lg:order-1" />
 
-            <div id="payment" className={`scroll-mt-20 lg:scroll-mt-[136px] ${showPaymentFirst ? 'max-lg:order-2 lg:order-first' : 'max-lg:order-4'}`}>
+            <div id="payment" className={`scroll-mt-20 lg:scroll-mt-16 ${showPaymentFirst ? 'max-lg:order-2 lg:order-first' : 'max-lg:order-4'}`}>
               <PaymentCard
                 invoiceId={invoice.id}
                 totalAmount={invoice.total_amount}
@@ -266,7 +283,7 @@ export function CustomerEstimateView() {
           </aside>
 
           <div className="max-lg:contents lg:space-y-8 lg:pb-10 min-w-0">
-            <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0 scroll-mt-20 lg:scroll-mt-[136px]">
+            <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0 scroll-mt-20 lg:scroll-mt-16">
               <h2 id="portal-menu" className={sectionTitle}>Your menu</h2>
               <p className="mt-1 text-sm text-muted-foreground text-pretty">
                 {firstName ? `${firstName}, thank` : 'Thank'} you for inviting our family to cook for yours.
@@ -276,7 +293,7 @@ export function CustomerEstimateView() {
                   <span className="font-medium">Dual entrée.</span> Both meats are served to every guest, two servings each.
                 </p>
               )}
-              <div className="mt-4">
+              <div className="mt-5 lg:mt-6">
                 <EstimateLineItems
                   lineItems={lineItems}
                   subtotal={invoice.subtotal}
@@ -312,9 +329,9 @@ export function CustomerEstimateView() {
             <section aria-labelledby="portal-help" className="max-lg:order-9 text-sm text-muted-foreground">
               <h2 id="portal-help" className="font-medium text-foreground">Questions? We're a call away.</h2>
               <p className="mt-1">
-                <a href="tel:+18439700265" className="text-foreground underline underline-offset-4">(843) 970-0265</a>
+                <a href="tel:+18439700265" className={`${textLink} text-foreground`}>(843) 970-0265</a>
                 <span aria-hidden="true"> · </span>
-                <a href="mailto:soultrainseatery@gmail.com" className="text-foreground underline underline-offset-4 break-all">soultrainseatery@gmail.com</a>
+                <a href="mailto:soultrainseatery@gmail.com" className={`${textLink} text-foreground break-all`}>soultrainseatery@gmail.com</a>
               </p>
             </section>
           </div>
@@ -325,7 +342,7 @@ export function CustomerEstimateView() {
         <div className="mx-auto max-w-6xl px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-center">
           <p>© {new Date().getFullYear()} Soul Train's Eatery. Family-run in Charleston's Lowcountry.</p>
           <p className="flex items-center gap-4">
-            <button type="button" onClick={openTerms} className="underline-offset-4 hover:underline hover:text-foreground">Terms & Conditions</button>
+            <button type="button" onClick={openTerms} className="rounded-sm underline-offset-4 hover:underline hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Terms & Conditions</button>
             <a href="/privacy-policy" className="underline-offset-4 hover:underline hover:text-foreground">Privacy Policy</a>
           </p>
         </div>

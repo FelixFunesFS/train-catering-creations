@@ -61,37 +61,35 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
   const serviceTax = Math.round(subtotal * 0.07);
 
   return (
-    <div className="space-y-3">
-      {/* Line items under small group headings (shown only when there is more than one group); rows are kept
-          tight so a typical menu and its totals fit one desktop screen beside the summary column */}
-      <div className="space-y-3">
+    <div className="space-y-6">
+      {/* Line items under small group headings (shown only when there is more than one group); rows are given
+          room to read like a menu: dish, what is in it, then how the price was reached */}
+      <div className="space-y-6">
         {groups.map((group) => (
           <div key={group.label}>
             {groups.length > 1 && (
-              <h3 className="border-b border-border pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{group.label}</h3>
+              <h3 className="border-b border-border pb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{group.label}</h3>
             )}
             <div>
             {group.items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-start justify-between gap-4 py-2 lg:py-1.5 border-b border-border/50 last:border-0"
+                className="flex items-start justify-between gap-6 py-3.5 border-b border-border/50 last:border-0"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">
-                    {item.title}
-                    {(item.quantity > 1 || item.category === 'dietary') && (
-                      <span className="ml-2 whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground">
-                        {item.quantity} × {formatCurrency(item.unit_price)}
-                      </span>
-                    )}
-                  </p>
+                  <p className="text-base font-medium leading-snug text-foreground">{item.title}</p>
                   {item.description && (
-                    <p className="text-[13px] leading-snug text-muted-foreground">
+                    <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground">
                       {item.description}
                     </p>
                   )}
+                  {(item.quantity > 1 || item.category === 'dietary') && (
+                    <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                      {item.quantity} × {formatCurrency(item.unit_price)}
+                    </p>
+                  )}
                 </div>
-                <p className="text-sm font-medium text-foreground whitespace-nowrap tabular-nums">
+                <p className="text-base font-medium text-foreground whitespace-nowrap tabular-nums">
                   {formatCurrency(item.total_price)}
                 </p>
               </div>
@@ -102,7 +100,7 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
       </div>
 
       {/* Totals Section */}
-      <div className="pt-3 border-t-2 border-border space-y-1.5">
+      <div className="pt-4 border-t-2 border-border space-y-2">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal</span>
           <span className="font-medium tabular-nums">{formatCurrency(subtotal)}</span>
@@ -121,9 +119,9 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
           </>
         )}
         
-        <div className="flex justify-between pt-2 border-t border-border">
-          <span className="text-base font-semibold text-foreground">Total</span>
-          <span className="text-base font-semibold text-foreground tabular-nums">{formatCurrency(total)}</span>
+        <div className="flex justify-between pt-3 border-t border-border">
+          <span className="text-lg font-semibold text-foreground">Total</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(total)}</span>
         </div>
       </div>
     </div>

@@ -28,14 +28,14 @@ interface EventOverviewProps {
   className?: string;
 }
 
-const link = 'underline decoration-border underline-offset-4 hover:decoration-foreground break-words';
+const link = 'rounded-sm underline decoration-border underline-offset-4 hover:decoration-foreground break-words focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-// Label beside value keeps the panel short enough to sit in the summary column with the payment plan.
+// Label beside value, with room to breathe: these are the facts the customer checks before approving.
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-3 py-1.5">
+    <div className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-x-4 py-2.5">
       <dt className="pt-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="text-sm leading-snug text-foreground">{children}</dd>
+      <dd className="text-sm leading-relaxed text-foreground">{children}</dd>
     </div>
   );
 }
@@ -52,8 +52,8 @@ export function EventOverview({ quote, className }: EventOverviewProps) {
 
   return (
     <section aria-labelledby="event-overview" className={className}>
-      <div className="rounded-lg border border-border bg-card px-4 pb-1">
-        <h2 id="event-overview" className="pt-3 pb-1 font-elegant text-base text-foreground">Your event</h2>
+      <div className="rounded-lg border border-border bg-card px-4 pb-1.5 lg:px-5">
+        <h2 id="event-overview" className="pt-4 pb-1.5 font-elegant text-lg text-foreground">Your event</h2>
         <dl className="divide-y divide-border/60">
           <Row label="When">
             <span className="font-medium">{formatDate(quote.event_date)}</span>

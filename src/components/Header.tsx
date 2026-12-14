@@ -9,6 +9,9 @@ export const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
 
+  // On the customer's estimate page the site bar slides away once they start reading; the page's own slim bar takes over.
+  const hideOnScroll = location.pathname === '/estimate' && isScrolled;
+
   // Hide header on admin routes - must be after hooks
   const isAdminRoute = location.pathname.startsWith('/admin') || location.pathname === '/staff';
   const navigation = [{
@@ -48,7 +51,7 @@ export const Header = () => {
         Skip to main content
       </SkipToContent>
       
-      <header className={cn("bg-gradient-to-br from-background via-muted/20 to-background backdrop-blur-md border-b border-border/20 fixed top-0 left-0 right-0 z-50 transition-all duration-300", "shadow-[9px_9px_18px_hsla(210,10%,0%,0.08),-9px_-9px_18px_hsla(210,5%,85%,0.1)]", isScrolled && "shadow-elegant")}>
+      <header className={cn("bg-gradient-to-br from-background via-muted/20 to-background backdrop-blur-md border-b border-border/20 fixed top-0 left-0 right-0 z-50 transition-all duration-300 motion-reduce:transition-none", "shadow-[9px_9px_18px_hsla(210,10%,0%,0.08),-9px_-9px_18px_hsla(210,5%,85%,0.1)]", isScrolled && "shadow-elegant", hideOnScroll && "invisible -translate-y-full")}>
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 my-0 py-[9px]">
           <div className="flex justify-between items-center py-1 sm:py-2">
             {/* Logo */}
