@@ -1119,8 +1119,13 @@ html body.admin-flat[data-scroll-locked] {
   outline-color: hsl(var(--gold));
 }
 /* The page's --primary is navy; the website footer shown at the bottom gets the site's own red back. */
+/* The website's red, for the logo mark and the footer strip on the navy document pages. */
+.portal-folio {
+  --brand-red: 348 83% 47%;
+}
+
 .portal-folio .portal-site-footer {
-  --primary: 348 83% 47%;
+  --primary: var(--brand-red);
   --primary-light: 348 83% 62%;
   --primary-dark: 348 83% 32%;
   --primary-glow: 348 83% 47%;

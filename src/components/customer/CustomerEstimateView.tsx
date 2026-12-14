@@ -161,11 +161,11 @@ export function CustomerEstimateView() {
   const openTerms = () => setTermsOpen(true);
   const jumpLink = 'rounded px-2 py-1.5 text-sm text-navy-foreground/80 underline-offset-4 hover:text-navy-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
   const textLink = 'rounded-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-  // The brand mark is drawn in gold from the logo's shape, so no brand red lands on the navy heading.
+  // The brand mark is drawn from the logo's shape in the website's red, the same red as the footer strip.
   const logoMark = (size: string) => (
     <span
       aria-hidden="true"
-      className={`block shrink-0 bg-gold ${size}`}
+      className={`block shrink-0 bg-[hsl(var(--brand-red))] ${size}`}
       style={{
         mask: 'url(/lovable-uploads/e9a7fbdd-021d-4e32-9cdf-9a1f20d396e9.png) center / contain no-repeat',
         WebkitMask: 'url(/lovable-uploads/e9a7fbdd-021d-4e32-9cdf-9a1f20d396e9.png) center / contain no-repeat',
