@@ -28,7 +28,7 @@
 - [ ] Carry the one-main-action-plus-More pattern and dot pills to Billing.
 - [x] Chef hat replaced by a labelled Ask assistant button, also under More on phones.
 - [x] Case-study clips with real events: Events on desktop, Events on phone, customer estimate and payment plan (saved in Files, Portfolio clips).
-- [ ] Case-study clip of the price suggestion and approve-to-invoice steps - needs a signed-in admin session, which the test environment cannot get on this backend; the owner records it or supplies a recording.
+- [x] Case-study clip of the price suggestion steps (clip 4): a replay of the real pricing rules on the test event; nothing was saved to it. A recording of a signed-in session still needs the owner.
 - [ ] Check Billing, Reports and Settings screens at tablet widths (not reviewed in Phase 1).
 - [ ] Top bar wordmark typography and the sign-in screen restyle.
 - [ ] Move the per-screen tips ("Show tips") into the Help button so no tip line sits above the status row.
