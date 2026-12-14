@@ -281,6 +281,12 @@ const handler = async (req: Request): Promise<Response> => {
           const piStatus = pi && typeof pi === 'object' ? pi.status : null;
           if (prior.payment_status === 'paid' || piStatus === 'processing' || piStatus === 'succeeded') {
             logStep("Blocked checkout: prior payment in flight", { sessionId: tx.stripe_session_id, piStatus });
+            // Record it so Billing and the customer page show the bank notice (covers a missed webhook).
+            if (piStatus === 'processing') {
+              await supabase.from('payment_transactions')
+                .update({ bank_processing_at: new Date().toISOString() })
+                .eq('id', tx.id).is('bank_processing_at', null);
+            }
             const dollars = (tx.amount / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
             const started = new Date(tx.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             return new Response(

@@ -92,6 +92,19 @@ serve(async (req) => {
       const alreadyProcessed = existingTx?.status === 'completed';
       if (alreadyProcessed) logStep("Session already processed, skipping", { sessionId: session.id });
 
+      // A bank (ACH) debit was submitted and is clearing: the only case that is a "bank payment in progress".
+      if (event.type === "checkout.session.completed" && session.payment_status === "unpaid" && !alreadyProcessed) {
+        const { error: bankErr } = await supabaseClient
+          .from('payment_transactions')
+          .update({
+            bank_processing_at: new Date().toISOString(),
+            stripe_payment_intent_id: (session.payment_intent as string) ?? null,
+          })
+          .eq('stripe_session_id', session.id)
+          .eq('status', 'pending');
+        logStep(bankErr ? "Error marking bank payment as clearing" : "Bank payment marked as clearing", { sessionId: session.id });
+      }
+
       if (session.payment_status === "paid" && !alreadyProcessed) {
         const { invoice_id, milestone_id, quote_request_id } = session.metadata || {};
 

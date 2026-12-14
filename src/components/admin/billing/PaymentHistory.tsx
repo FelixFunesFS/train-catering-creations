@@ -4,6 +4,7 @@ import { usePaymentTransactions, useInvoice } from '@/hooks/useInvoices';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { getOverpaymentCents, hasPossibleDuplicatePayment } from '@/utils/paymentAlerts';
+import { bankPaymentsClearing, onlineAttemptState, ONLINE_ATTEMPT_LABEL, ONLINE_ATTEMPT_NOTE } from '@/lib/onlinePaymentState';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -210,7 +211,7 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
           {transactions && invoice && (() => {
             const over = getOverpaymentCents(transactions, invoice.total_amount);
             const dup = hasPossibleDuplicatePayment(transactions);
-            const processing = pendingTransactions.filter(t => t.payment_method === 'stripe');
+            const processing = bankPaymentsClearing(transactions);
             return (
               <div className="space-y-2">
                 {over > 0 && (
@@ -227,9 +228,9 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                 )}
                 {processing.length > 0 && (
                   <div className="rounded-lg border p-3 text-sm">
-                    <p className="font-semibold text-amber-700">Online payment in progress</p>
+                    <p className="font-semibold text-amber-700">Bank transfer clearing</p>
                     <p className="text-muted-foreground mt-1">
-                      {processing.map(t => `${formatCurrency(t.amount)} started ${new Date(t.created_at).toLocaleDateString()}`).join(', ')}. Bank (ACH) payments can take 3-5 business days. The customer can't start another online payment while a bank payment is processing.
+                      {processing.map(t => `${formatCurrency(t.amount)} submitted ${new Date(t.bank_processing_at || t.created_at).toLocaleDateString()}`).join(', ')}. Bank (ACH) payments usually clear in 3-5 business days. The customer can't start another online payment until this one clears or fails.
                     </p>
                   </div>
                 )}
@@ -266,9 +267,9 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                 {/* Pending Transactions - Show with warning */}
                 {pendingTransactions.length > 0 && (
                   <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-amber-600">
-                      <AlertCircle className="h-4 w-4" />
-                      Pending Transactions
+                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                      <Clock className="h-4 w-4" />
+                      Not finished
                     </div>
                     <div className="space-y-2">
                       {pendingTransactions.map((tx) => (
@@ -277,7 +278,7 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                           className="flex items-start gap-4 p-4 border rounded-lg"
                         >
                           <div className="flex-shrink-0 p-2 rounded-full bg-muted">
-                            <Clock className="h-4 w-4 text-amber-600" />
+                            <Clock className="h-4 w-4 text-muted-foreground" />
                           </div>
                           
                           <div className="flex-1 min-w-0">
@@ -290,9 +291,14 @@ export function PaymentHistory({ invoiceId, onClose }: PaymentHistoryProps) {
                                   {formatPaymentMethod(tx.payment_method)} • {tx.customer_email}
                                 </p>
                               </div>
-                              {getStatusBadge(tx.status, tx.failed_reason)}
+                              <span className={`text-xs font-medium whitespace-nowrap ${onlineAttemptState(tx) === 'bank_clearing' ? 'text-amber-700' : 'text-muted-foreground'}`}>
+                                {ONLINE_ATTEMPT_LABEL[onlineAttemptState(tx) ?? 'checkout_unfinished']}
+                              </span>
                             </div>
                             
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {ONLINE_ATTEMPT_NOTE[onlineAttemptState(tx) ?? 'checkout_unfinished']}
+                            </p>
                             {tx.description && (
                               <p className="text-xs text-muted-foreground mt-1">
                                 {tx.description}

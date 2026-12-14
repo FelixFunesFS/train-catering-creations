@@ -1381,6 +1381,7 @@ export type Database = {
       payment_transactions: {
         Row: {
           amount: number
+          bank_processing_at: string | null
           created_at: string
           currency: string
           customer_email: string
@@ -1400,6 +1401,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          bank_processing_at?: string | null
           created_at?: string
           currency?: string
           customer_email: string
@@ -1418,6 +1420,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          bank_processing_at?: string | null
           created_at?: string
           currency?: string
           customer_email?: string

@@ -1,17 +1,17 @@
 import { AlertCircle, Clock } from 'lucide-react';
 import { usePaymentTransactions } from '@/hooks/useInvoices';
 import { getOverpaymentCents, hasPossibleDuplicatePayment } from '@/utils/paymentAlerts';
+import { bankPaymentsClearing } from '@/lib/onlinePaymentState';
+import { formatCurrency as fmt } from '@/utils/formatters';
 
-const fmt = (c: number) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-
-/** Admin-only payment warnings (overpaid / duplicate / online payment processing). Renders nothing when all clear. */
+/** Admin-only payment warnings (overpaid / duplicate / bank transfer clearing). Renders nothing when all clear. */
 export function PaymentAlertBanners({ invoiceId, invoiceTotal }: { invoiceId?: string; invoiceTotal?: number | null }) {
   const { data: transactions } = usePaymentTransactions(invoiceId);
   const txs = transactions || [];
   if (!invoiceId || txs.length === 0) return null;
   const over = getOverpaymentCents(txs, invoiceTotal);
   const dup = hasPossibleDuplicatePayment(txs);
-  const processing = txs.filter(t => t.status === 'pending' && t.payment_method === 'stripe');
+  const processing = bankPaymentsClearing(txs);
   if (!over && !dup && processing.length === 0) return null;
 
   return (
@@ -32,10 +32,10 @@ export function PaymentAlertBanners({ invoiceId, invoiceTotal }: { invoiceId?: s
         </div>
       )}
       {processing.length > 0 && (
-        <div className="flex gap-2 rounded-md border border-accent bg-accent/30 p-3 text-sm">
+        <div className="flex gap-2 rounded-md border p-3 text-sm">
           <Clock className="h-4 w-4 mt-0.5 shrink-0" />
-          <p><span className="font-semibold">Online payment in progress:</span>{' '}
-            {processing.map(t => `${fmt(t.amount)} started ${new Date(t.created_at).toLocaleDateString()}`).join(', ')}. Bank payments can take 3-5 business days.</p>
+          <p><span className="font-semibold">Bank transfer clearing:</span>{' '}
+            {processing.map(t => `${fmt(t.amount)} submitted ${new Date(t.bank_processing_at || t.created_at).toLocaleDateString()}`).join(', ')}. Usually clears in 3-5 business days; the customer can't start another online payment until then.</p>
         </div>
       )}
     </div>
