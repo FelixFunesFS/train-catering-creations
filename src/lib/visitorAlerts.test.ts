@@ -1,7 +1,7 @@
 // @ts-ignore - bun test runner types are not part of the app tsconfig
 import { describe, expect, it } from 'bun:test';
 import {
-  alertDestination, describeBuzz, estimateOpenedMessage, quoteRequestMessage, inQuietHours, isAutomatedVisit, isCustomerOrTeamPath,
+  alertDestination, alertDetailsUrl, readAlertDetails, describeBuzz, estimateOpenedMessage, quoteRequestMessage, inQuietHours, isAutomatedVisit, isCustomerOrTeamPath,
   isNearby, isSurgeStep, surgeMessage, visitMessage,
 } from '../../supabase/functions/_shared/visitorAlerts';
 import {
@@ -82,6 +82,21 @@ describe('what a tapped alert opens', () => {
     expect(alertDestination('https://example.com/admin', true)).toBe('/admin');
     expect(alertDestination('/administrator', true)).toBe('/admin');
     expect(alertDestination(undefined, true)).toBe('/admin');
+  });
+  it('shows the details on tap, with the event one more tap away', () => {
+    const url = alertDetailsUrl({ title: 'Payment received: $850.00', body: 'Marcus Jenkins · INV-2026-0314', link: '/admin/event/q1', sentAt: '2026-12-14T21:30:00.000Z' });
+    expect(url.startsWith('/admin/alert?')).toBe(true);
+    expect(readAlertDetails(url.slice(url.indexOf('?')))).toEqual({
+      title: 'Payment received: $850.00', body: 'Marcus Jenkins · INV-2026-0314', sentAt: '2026-12-14T21:30:00.000Z', link: '/admin/event/q1',
+    });
+  });
+  it('gives a website-visit alert, or one with the link switched off, details only', () => {
+    const url = alertDetailsUrl({ title: 'Website visitor', body: 'Someone near Charleston', link: alertDestination('/admin/event/q1', false), sentAt: '2026-12-14T21:30:00.000Z' });
+    expect(readAlertDetails(url.slice(url.indexOf('?'))).link).toBeNull();
+  });
+  it('drops a link that leaves the admin area', () => {
+    expect(readAlertDetails('?t=Hi&b=There&to=https%3A%2F%2Fexample.com').link).toBeNull();
+    expect(readAlertDetails('?t=Hi&b=There&to=%2F%2Fexample.com').link).toBeNull();
   });
   it('puts a new request in full on the lock screen', () => {
     const m = quoteRequestMessage({ id: 'q9', contactName: 'Alyssa Cortellino', eventName: 'Graduation', guestCount: 85, eventDate: '2027-05-22', location: 'Summerville' });

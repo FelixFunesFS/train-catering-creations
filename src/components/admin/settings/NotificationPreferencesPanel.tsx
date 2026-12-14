@@ -376,9 +376,9 @@ export function NotificationPreferencesPanel() {
               </h4>
               <div className="flex items-center justify-between gap-4">
                 <Label htmlFor="open-alert-details" className="flex flex-col gap-1">
-                  <span>Open the event it is about</span>
+                  <span>Include a link to the event</span>
                   <span className="text-sm text-muted-foreground font-normal">
-                    On: a tap goes straight to that customer's event. Off: a tap opens the admin home screen. Either way the alert itself shows the full details, so you never have to tap.
+                    A tap always shows what the alert said, nothing else. On: alerts about a request, estimate or payment also get an Open event button. Off: details only.
                   </span>
                 </Label>
                 <Switch

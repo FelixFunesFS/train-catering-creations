@@ -104,12 +104,41 @@ export const ALERT_HOME_URL = "/admin";
 
 /**
  * Where a tapped alert opens: the screen it is about, or the admin home for an
- * admin who switched "open the event" off. Anything outside the admin or staff
+ * admin who switched the event link off. Anything outside the admin or staff
  * area also falls back to the home screen.
  */
 export function alertDestination(url: unknown, openDetails: boolean): string {
   if (!openDetails) return ALERT_HOME_URL;
   return typeof url === "string" && /^\/(admin|staff)([/?]|$)/.test(url) ? url : ALERT_HOME_URL;
+}
+
+const ADMIN_PATH = /^\/(admin|staff)([/?]|$)/;
+export const ALERT_DETAILS_PATH = "/admin/alert";
+
+/**
+ * The screen a tapped alert opens: the alert's own wording, with a link to the
+ * event only when it is about one. `link` is the result of `alertDestination`.
+ */
+export function alertDetailsUrl(a: { title: unknown; body: unknown; link: string; sentAt: string }): string {
+  const p = new URLSearchParams();
+  p.set("t", String(a.title ?? "").slice(0, 200));
+  p.set("b", String(a.body ?? "").slice(0, 500));
+  p.set("at", a.sentAt);
+  if (a.link !== ALERT_HOME_URL && a.link !== ALERT_DETAILS_PATH) p.set("to", a.link);
+  return `${ALERT_DETAILS_PATH}?${p.toString()}`;
+}
+
+/** Reads that screen's address back; a link outside the admin or staff area is dropped. */
+export function readAlertDetails(search: string): { title: string; body: string; sentAt: string | null; link: string | null } {
+  const p = new URLSearchParams(search);
+  const to = p.get("to");
+  const at = p.get("at");
+  return {
+    title: (p.get("t") ?? "").slice(0, 200),
+    body: (p.get("b") ?? "").slice(0, 500),
+    sentAt: at && !Number.isNaN(Date.parse(at)) ? at : null,
+    link: to && ADMIN_PATH.test(to) && !to.startsWith(ALERT_DETAILS_PATH) ? to : null,
+  };
 }
 
 /** "2027-05-22" as "May 22", read as a calendar date with no timezone shift. */

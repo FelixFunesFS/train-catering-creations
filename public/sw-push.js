@@ -1,5 +1,5 @@
-// Push-only service worker for the admin app. It shows alerts and opens the
-// right screen when one is tapped. It has no fetch handler and caches nothing,
+// Push-only service worker for the admin app. It shows alerts and, when one
+// is tapped, opens that alert's details. It has no fetch handler and caches nothing,
 // so it can never serve an out-of-date screen.
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -27,13 +27,19 @@ self.addEventListener('push', (event) => {
       data: data.data,
       tag: data.tag || 'default',
       renotify: Boolean(data.tag),
+      // Shown where the phone or computer supports buttons on an alert (not iPhone)
+      actions: data.data && data.data.details && data.data.details.indexOf('to=') !== -1
+        ? [{ action: 'open', title: 'Open event' }]
+        : [],
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const urlToOpen = (event.notification.data && event.notification.data.url) || '/admin';
+  // A tap shows what the alert said; only its "Open event" button goes to the event
+  const d = event.notification.data || {};
+  const urlToOpen = (event.action === 'open' ? d.url : d.details || d.url) || '/admin';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

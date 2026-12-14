@@ -52,6 +52,7 @@ const QuoteThankYou = lazy(() => import("./pages/QuoteThankYou"));
 const AdminMenuEditPage = lazy(() => import("./pages/AdminMenuEditPage"));
 const StaffSchedule = lazy(() => import("./pages/StaffSchedule"));
 const AdminGuide = lazy(() => import("./pages/admin/AdminGuide"));
+const AlertDetails = lazy(() => import("./pages/admin/AlertDetails"));
 const SubmissionFailures = lazy(() => import("./pages/admin/SubmissionFailures"));
 
 // Local SEO landing pages — lazy-loaded to keep home LCP intact
@@ -161,6 +162,7 @@ const AppContent = () => {
             {/* Admin estimate print route - Protected */}
             <Route path="/admin/estimate-print/:invoiceId" element={<ProtectedRoute><EstimatePrintView /></ProtectedRoute>} />
             <Route path="/admin/guide" element={<ProtectedRoute><AdminGuide /></ProtectedRoute>} />
+            <Route path="/admin/alert" element={<ProtectedRoute><AlertDetails /></ProtectedRoute>} />
             <Route path="/admin/submission-failures" element={<ProtectedRoute><SubmissionFailures /></ProtectedRoute>} />
             <Route path="/admin/*" element={<ProtectedRoute><UnifiedAdminDashboard /></ProtectedRoute>} />
             

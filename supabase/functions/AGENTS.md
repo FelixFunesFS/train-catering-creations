@@ -5,4 +5,4 @@
 - Links that cannot carry a sign-in (email open image, staff calendar) are signed with `signValue`/`signatureMatches` in `_shared/security.ts`, the calendar one per team member; why: a bare record id or one shared password in the app's code let anyone use them.
 - `verifyInvoiceAccess` refuses an expired estimate link, and a function that takes a Stripe session id checks it belongs to that invoice first; why: the estimate page already refused expired links while payments and downloads did not.
 
-- The screen a tapped alert opens is set per recipient by `alertDestination` in `_shared/visitorAlerts.ts`, called inside `send-push-notification`; why: each admin chooses between the event and the admin home, and links outside the admin area must never be opened.
+- A tapped alert opens its own details screen (`/admin/alert`), built per recipient by `alertDestination` + `alertDetailsUrl` in `_shared/visitorAlerts.ts` inside `send-push-notification` and read back by `readAlertDetails`; the event is a button there; why: the owner wants a tap to show what the alert said, never to jump into the app, and links outside the admin area must never be opened.
