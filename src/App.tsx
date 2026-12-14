@@ -111,7 +111,7 @@ const AppContent = () => {
     location.pathname.startsWith('/estimate-preview/') ||
     location.pathname.startsWith('/invoice/public/');
   // The customer's estimate page shares the calm, flat surface rules and adds its own navy accent.
-  // The payment result pages continue it, with no site header, footer or phone bar.
+  // The payment result pages continue it. None of them shows the site header, footer or phone bar.
   const isPaymentResult = location.pathname === '/payment-success' || location.pathname === '/payment-canceled';
   const isEstimateFolio = location.pathname === '/estimate' || isPaymentResult;
   // Admin and staff screens are flat: the class sits on <body> so dialogs, sheets and menus rendered outside the page match.
@@ -119,7 +119,7 @@ const AppContent = () => {
     document.body.classList.toggle('admin-flat', (isAdminRoute && !isEstimatePrint) || isEstimateFolio);
     document.body.classList.toggle('portal-folio', isEstimateFolio);
   }, [isAdminRoute, isEstimatePrint, isEstimateFolio]);
-  const hideChrome = isAdminRoute || isEventFullView || isEventMenuEdit || isEstimatePrint || isQuoteWizardRoute || isPortfolioRoute || isPaymentResult;
+  const hideChrome = isAdminRoute || isEventFullView || isEventMenuEdit || isEstimatePrint || isQuoteWizardRoute || isPortfolioRoute || isEstimateFolio;
 
   const showMobileActionBar = isMobile && !isAdminRoute && !isQuoteWizardRoute && !isPortfolioRoute && !isEstimateFolio;
   
