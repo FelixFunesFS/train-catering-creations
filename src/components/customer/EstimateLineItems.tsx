@@ -62,9 +62,9 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
 
   return (
     <div className="space-y-6">
-      {/* Line items under small group headings (shown only when there is more than one group); rows are given
-          room to read like a menu: dish, what is in it, then how the price was reached */}
-      <div className="space-y-6">
+      {/* Line items under small group headings (shown only when there is more than one group). The dish name leads
+          each row; what is in it and how the price was reached share one quiet second line; only totals are bold. */}
+      <div className="space-y-8">
         {groups.map((group) => (
           <div key={group.label}>
             {groups.length > 1 && (
@@ -74,22 +74,22 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
             {group.items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-start justify-between gap-6 py-3.5 border-b border-border/50 last:border-0"
+                className="flex items-start justify-between gap-6 py-3 border-b border-border/50 last:border-0"
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-medium leading-snug text-foreground">{item.title}</p>
-                  {item.description && (
-                    <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground">
+                  {(item.description || item.quantity > 1 || item.category === 'dietary') && (
+                    <p className="mt-0.5 max-w-prose text-sm leading-relaxed text-muted-foreground">
                       {item.description}
-                    </p>
-                  )}
-                  {(item.quantity > 1 || item.category === 'dietary') && (
-                    <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                      {item.quantity} × {formatCurrency(item.unit_price)}
+                      {(item.quantity > 1 || item.category === 'dietary') && (
+                        <span className="whitespace-nowrap tabular-nums">
+                          {item.description ? ' · ' : ''}{item.quantity} × {formatCurrency(item.unit_price)}
+                        </span>
+                      )}
                     </p>
                   )}
                 </div>
-                <p className="text-base font-medium text-foreground whitespace-nowrap tabular-nums">
+                <p className="text-base text-foreground whitespace-nowrap tabular-nums">
                   {formatCurrency(item.total_price)}
                 </p>
               </div>
@@ -103,18 +103,18 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
       <div className="pt-4 border-t-2 border-border space-y-2">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal</span>
-          <span className="font-medium tabular-nums">{formatCurrency(subtotal)}</span>
+          <span className="tabular-nums">{formatCurrency(subtotal)}</span>
         </div>
         
         {taxAmount > 0 && (
           <>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Hospitality Tax (2%)</span>
-              <span>{formatCurrency(hospitalityTax)}</span>
+              <span className="tabular-nums">{formatCurrency(hospitalityTax)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Service Tax (7%)</span>
-              <span>{formatCurrency(serviceTax)}</span>
+              <span className="tabular-nums">{formatCurrency(serviceTax)}</span>
             </div>
           </>
         )}
