@@ -280,9 +280,6 @@ export function CustomerEstimateView() {
           <div className="max-lg:contents lg:space-y-10 min-w-0">
             <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0">
               <h2 id="portal-menu" className={sectionTitle}>Your menu</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Cooked fresh for {quote.guest_count} guests, the way we'd serve our own family.
-              </p>
               {dualEntree && (
                 <p className="mt-4 border-l-2 border-gold pl-3 text-sm text-foreground">
                   <span className="font-medium">Dual entrée.</span> Both meats are served to every guest, two servings each.
