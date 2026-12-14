@@ -31,7 +31,7 @@ export function PortalReceipt({ eyebrow, title, lead, children }: PortalReceiptP
             Questions? Our family is happy to help. Call{' '}
             <a href="tel:+18439700265" className="text-foreground underline underline-offset-4 whitespace-nowrap">(843) 970-0265</a>{' '}
             or email{' '}
-            <a href="mailto:soultrainseatery@gmail.com" className="text-foreground underline underline-offset-4 break-all sm:whitespace-nowrap">soultrainseatery@gmail.com</a>.
+            <a href="mailto:soultrainseatery@gmail.com" className="text-foreground underline underline-offset-4 whitespace-nowrap">soultrainseatery@gmail.com</a>.
           </p>
         </div>
       </footer>

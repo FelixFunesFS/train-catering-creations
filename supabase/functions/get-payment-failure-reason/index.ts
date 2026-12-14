@@ -86,11 +86,16 @@ serve(async (req: Request): Promise<Response> => {
       decline = await getDeclineFromSession(stripe, session_id);
       const { data: attempt } = await supabase
         .from("payment_transactions")
-        .select("amount")
+        .select("amount, failed_reason")
         .eq("stripe_session_id", session_id)
         .eq("invoice_id", resolvedInvoiceId)
         .maybeSingle();
       attemptedAmount = attempt?.amount ?? null;
+      // Stripe can stop returning the decline code for an older attempt; fall back to the one recorded at the time
+      if (!decline?.declineCode) {
+        const recorded = attempt?.failed_reason?.match(/Card declined:\s*([a-z_]+)/i)?.[1];
+        if (recorded) decline = translateDeclineCode(recorded, null, decline?.zipMismatch ?? false);
+      }
       // First sighting of this decline: let the caterer know right away
       if (decline) await flagDeclineOnce(supabase, { sessionId: session_id }, decline);
     }

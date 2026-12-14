@@ -1,3 +1,4 @@
+// @ts-ignore - bun test runner types are not part of the app tsconfig
 import { describe, expect, it } from 'bun:test';
 import {
   describeBuzz, estimateOpenedMessage, inQuietHours, isAutomatedVisit, isCustomerOrTeamPath,
@@ -100,14 +101,14 @@ describe('push message encryption', () => {
     expect(new DataView(body.buffer, body.byteOffset).getUint32(16)).toBe(4096);
     expect(body[20]).toBe(65);
     const serverPublic = body.slice(21, 86);
-    const serverKey = await crypto.subtle.importKey('raw', serverPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const serverKey = await crypto.subtle.importKey('raw', serverPublic as BufferSource, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
     const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: serverKey }, device.privateKey, 256));
     const enc = new TextEncoder();
     const ikm = await hkdf(auth, shared, concatBytes(enc.encode(KEY_INFO), devicePublic, serverPublic), 32);
     const cek = await hkdf(salt, ikm, enc.encode(CEK_INFO), 16);
     const nonce = await hkdf(salt, ikm, enc.encode(NONCE_INFO), 12);
-    const aes = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']);
-    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, aes, body.slice(86)));
+    const aes = await crypto.subtle.importKey('raw', cek as BufferSource, 'AES-GCM', false, ['decrypt']);
+    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce as BufferSource }, aes, body.slice(86) as BufferSource));
 
     expect(plain[plain.length - 1]).toBe(2);
     expect(new TextDecoder().decode(plain.slice(0, -1))).toBe(message);

@@ -5,6 +5,8 @@
  */
 
 const text = new TextEncoder();
+// Newer TypeScript separates shared from plain buffers; these are always plain
+const src = (bytes: Uint8Array) => bytes as BufferSource;
 
 export function base64UrlToBytes(value: string): Uint8Array {
   const padded = (value + "=".repeat((4 - (value.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
@@ -22,8 +24,8 @@ export function concatBytes(...parts: Uint8Array[]): Uint8Array {
 }
 
 export async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, length * 8));
+  const key = await crypto.subtle.importKey("raw", src(ikm), "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: src(salt), info: src(info) }, key, length * 8));
 }
 
 export const KEY_INFO = "WebPush: info\0";
@@ -41,7 +43,7 @@ export async function encryptPushPayload(p256dh: string, auth: string, plaintext
   const authSecret = base64UrlToBytes(auth);
   if (plaintext.length > RECORD_SIZE - 86 - 17) throw new Error("Push message is too long");
 
-  const deviceKey = await crypto.subtle.importKey("raw", devicePublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const deviceKey = await crypto.subtle.importKey("raw", src(devicePublic), { name: "ECDH", namedCurve: "P-256" }, false, []);
   const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
   const serverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: deviceKey }, pair.privateKey, 256));
@@ -51,9 +53,9 @@ export async function encryptPushPayload(p256dh: string, auth: string, plaintext
   const cek = await hkdf(salt, ikm, text.encode(CEK_INFO), 16);
   const nonce = await hkdf(salt, ikm, text.encode(NONCE_INFO), 12);
 
-  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const aes = await crypto.subtle.importKey("raw", src(cek), "AES-GCM", false, ["encrypt"]);
   // 0x02 marks the last (only) record
-  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, concatBytes(plaintext, new Uint8Array([2]))));
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: src(nonce) }, aes, src(concatBytes(plaintext, new Uint8Array([2])))));
 
   const header = new Uint8Array(21);
   header.set(salt, 0);
