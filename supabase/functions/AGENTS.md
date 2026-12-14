@@ -4,3 +4,5 @@
 - A payment confirms a booking only through `bookingDepositCovered` in `_shared/bookingConfirmation.ts` (pure, tested), used by `verify-payment` and `stripe-webhook`; why: any payment above zero once confirmed an event, so a token amount could book a date.
 - Links that cannot carry a sign-in (email open image, staff calendar) are signed with `signValue`/`signatureMatches` in `_shared/security.ts`, the calendar one per team member; why: a bare record id or one shared password in the app's code let anyone use them.
 - `verifyInvoiceAccess` refuses an expired estimate link, and a function that takes a Stripe session id checks it belongs to that invoice first; why: the estimate page already refused expired links while payments and downloads did not.
+
+- The screen a tapped alert opens is set per recipient by `alertDestination` in `_shared/visitorAlerts.ts`, called inside `send-push-notification`; why: each admin chooses between the event and the admin home, and links outside the admin area must never be opened.
