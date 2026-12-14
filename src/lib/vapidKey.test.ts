@@ -1,6 +1,6 @@
 // @ts-ignore - bun test runner types are not part of the app tsconfig
 import { describe, expect, test } from 'bun:test';
-import { parseVapidPrivateKey } from '../../supabase/functions/_shared/vapidKey';
+import { oneCharacterShortCandidates, parseVapidPrivateKey } from '../../supabase/functions/_shared/vapidKey';
 
 const b64url = (b: Uint8Array) => Buffer.from(b).toString('base64url');
 
@@ -33,5 +33,15 @@ describe('saved web-push signing key', () => {
 
   test('something that is not a key is refused without echoing it', () => {
     expect(() => parseVapidPrivateKey('not-a-key-at-all')).toThrow(/unrecognised form/);
+  });
+
+  test('a key saved one character short still contains the real key among its completions', async () => {
+    const { d } = await freshKey();
+    for (const cut of [42, 0, 17]) {
+      const short = d.slice(0, cut) + d.slice(cut + 1);
+      const found = oneCharacterShortCandidates(short).some((c) => b64url(c) === d);
+      expect(found).toBe(true);
+    }
+    expect(oneCharacterShortCandidates(d)).toEqual([]);
   });
 });

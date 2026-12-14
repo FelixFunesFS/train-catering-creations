@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdminOrInternal } from '../_shared/security.ts';
 import { encryptPushPayload } from '../_shared/webPush.ts';
-import { cleanKey, parseVapidPrivateKey } from '../_shared/vapidKey.ts';
+import { cleanKey, oneCharacterShortCandidates, parseVapidPrivateKey } from '../_shared/vapidKey.ts';
 import { inQuietHours } from '../_shared/visitorAlerts.ts';
 
 // Which switch in an admin's notification settings covers each kind of alert
@@ -182,19 +182,41 @@ let signingKey: Promise<CryptoKey> | null = null;
 function importVapidPrivateKey(privateKey: string, publicKey: string): Promise<CryptoKey> {
   signingKey ??= (async () => {
     const algorithm = { name: "ECDSA", namedCurve: "P-256" };
-    const { d, shape } = parseVapidPrivateKey(privateKey);
     const pub = base64UrlToUint8Array(cleanKey(publicKey));
     if (pub.length !== 65 || pub[0] !== 4) throw new Error(`VAPID public key is not a 65-byte P-256 point (${pub.length} bytes)`);
     const x = uint8ArrayToBase64Url(pub.slice(1, 33));
     const y = uint8ArrayToBase64Url(pub.slice(33, 65));
-    const key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: uint8ArrayToBase64Url(d), x, y }, algorithm, false, ["sign"]);
     const verifier = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x, y }, algorithm, false, ["verify"]);
     const probe = new TextEncoder().encode("vapid-pair-check");
-    const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, probe);
-    const matches = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, verifier, sig, probe);
-    console.log(`[Push] VAPID private key form: ${shape}; matches public key: ${matches}`);
-    if (!matches) throw new Error("VAPID private key does not belong to the VAPID public key");
-    return key;
+    // The signing key for this private number, or null when it does not belong to the public key
+    const paired = async (d: Uint8Array): Promise<CryptoKey | null> => {
+      try {
+        const key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: uint8ArrayToBase64Url(d), x, y }, algorithm, false, ["sign"]);
+        const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, probe);
+        return (await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, verifier, sig, probe)) ? key : null;
+      } catch {
+        return null;
+      }
+    };
+
+    let parsed: ReturnType<typeof parseVapidPrivateKey> | null = null;
+    let parseError: unknown = null;
+    try { parsed = parseVapidPrivateKey(privateKey); } catch (e) { parseError = e; }
+    if (parsed) {
+      const key = await paired(parsed.d);
+      console.log(`[Push] VAPID private key form: ${parsed.shape}; matches public key: ${!!key}`);
+      if (!key) throw new Error("VAPID private key does not belong to the VAPID public key");
+      return key;
+    }
+    // Saved one character short: find the one completion the public key confirms
+    for (const d of oneCharacterShortCandidates(privateKey)) {
+      const key = await paired(d);
+      if (key) {
+        console.log("[Push] VAPID private key was saved one character short; completed from the public key");
+        return key;
+      }
+    }
+    throw parseError;
   })();
   signingKey.catch(() => { signingKey = null; });
   return signingKey;

@@ -56,3 +56,20 @@ export function parseVapidPrivateKey(saved: string): VapidPrivateKey {
 
   throw new Error(`VAPID private key: unrecognised form (${bytes.length} bytes, ${text.length} characters)`);
 }
+
+const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+/**
+ * A raw key saved one character short (42 instead of 43) cannot be read as it is.
+ * These are all the keys it could have been, the lost last character first; the caller
+ * keeps the one that matches the public key. Empty for anything else.
+ */
+export function oneCharacterShortCandidates(saved: string): Uint8Array[] {
+  const text = cleanKey(saved.trim()).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  if (!/^[A-Za-z0-9_-]{42}$/.test(text)) return [];
+  const out: Uint8Array[] = [];
+  for (let at = 42; at >= 0; at--) {
+    for (const c of BASE64URL) out.push(bytesFromBase64(text.slice(0, at) + c + text.slice(at)));
+  }
+  return out;
+}
