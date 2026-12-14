@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin, Clock, Facebook, Star, Globe } from "lucide-react";
 // `websiteLink` adds the site address to the contact list, for pages reached from an emailed link (the estimate page).
-export const Footer = ({ websiteLink = false }: { websiteLink?: boolean } = {}) => {
+export const Footer = ({ websiteLink = false, copyrightOnly = false }: { websiteLink?: boolean; copyrightOnly?: boolean } = {}) => {
   const currentYear = new Date().getFullYear();
   const navigationLinks = [{
     name: "Home",
@@ -44,7 +44,7 @@ export const Footer = ({ websiteLink = false }: { websiteLink?: boolean } = {}) 
   ];
   return <footer className="bg-gradient-to-br from-background via-muted/20 to-background border-t border-border">
       {/* Main Footer Content */}
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-10 lg:py-12">
+      {!copyrightOnly && <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-10 lg:py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
           
           {/* Company Information */}
@@ -160,7 +160,7 @@ export const Footer = ({ websiteLink = false }: { websiteLink?: boolean } = {}) 
             </div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Enhanced Copyright Bar */}
       <div className="bg-gradient-to-r from-primary to-primary-dark border-t border-primary/20 py-4">
@@ -170,9 +170,12 @@ export const Footer = ({ websiteLink = false }: { websiteLink?: boolean } = {}) 
               <p>© {currentYear} Soul Train's Eatery. All rights reserved.</p>
             </div>
             <div className="flex flex-wrap items-center space-x-3 text-center sm:text-right">
+              {copyrightOnly && websiteLink && <a href="https://www.soultrainseatery.com" className="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">www.soultrainseatery.com</a>}
+              {!copyrightOnly && <>
               <Link to="/privacy-policy" className="hover:text-primary-foreground/80 transition-colors duration-200">Privacy Policy</Link>
               <span className="text-primary-foreground/60">|</span>
               <Link to="/terms-conditions" className="hover:text-primary-foreground/80 transition-colors duration-200">Terms & Conditions</Link>
+              </>}
             </div>
           </div>
         </div>

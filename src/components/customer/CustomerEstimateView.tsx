@@ -350,9 +350,9 @@ export function CustomerEstimateView() {
         </section>
       </div>
 
-      {/* The website's own footer, in its own red; on phones it clears the fixed decision bar */}
+      {/* Only the website's copyright strip; on phones it clears the fixed decision bar */}
       <div className="portal-site-footer">
-        <Footer websiteLink />
+        <Footer websiteLink copyrightOnly />
         {isActionable && <div aria-hidden="true" className="h-44 bg-primary-dark lg:hidden" />}
       </div>
 
