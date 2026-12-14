@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { flagDeclineOnce, getDeclineFromSession } from "../_shared/declineTranslator.ts";
+import { bookingDepositCovered } from '../_shared/bookingConfirmation.ts';
+import { internalHeaders as internalCallHeaders } from '../_shared/security.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -201,6 +203,7 @@ serve(async (req) => {
           if (invoice && totalPaid > invoice.total_amount) {
             // Paid more than the invoice now totals (e.g. an older checkout page after a price edit)
             const { error: alertErr } = await supabaseClient.functions.invoke('send-admin-notification', {
+                headers: internalCallHeaders(),
               body: { invoiceId: invoice_id, notificationType: 'overpayment', metadata: {
                 totalPaid, invoiceTotal: invoice.total_amount, overBy: totalPaid - invoice.total_amount, sessionId: session.id,
               } },
@@ -239,6 +242,7 @@ serve(async (req) => {
             // Send admin notification for payment received
             try {
               await supabaseClient.functions.invoke('send-admin-notification', {
+                headers: internalCallHeaders(),
                 body: {
                   invoiceId: invoice_id,
                   notificationType: 'payment_received',
@@ -286,8 +290,12 @@ serve(async (req) => {
               logStep("Error updating invoice", { error: invoiceError.message });
             }
 
-            // Auto-confirm booking on deposit
-            if (quote_request_id) {
+            // Auto-confirm booking once the first step of the plan is covered
+            const { data: planSteps } = await supabaseClient
+              .from('payment_milestones')
+              .select('amount_cents, due_date')
+              .eq('invoice_id', invoice_id);
+            if (quote_request_id && bookingDepositCovered(totalPaid, invoice?.total_amount || 0, planSteps ?? [])) {
               await supabaseClient
                 .from('quote_requests')
                 .update({ workflow_status: 'confirmed' })
@@ -318,6 +326,7 @@ serve(async (req) => {
             // Send admin notification for deposit/partial payment (non-blocking)
             try {
               await supabaseClient.functions.invoke('send-admin-notification', {
+                headers: internalCallHeaders(),
                 body: {
                   invoiceId: invoice_id,
                   notificationType: 'payment_received',
@@ -386,6 +395,7 @@ serve(async (req) => {
       if (tx?.invoice_id) {
         try {
           await supabaseClient.functions.invoke('send-admin-notification', {
+                headers: internalCallHeaders(),
             body: {
               invoiceId: tx.invoice_id,
               notificationType: 'payment_failed',

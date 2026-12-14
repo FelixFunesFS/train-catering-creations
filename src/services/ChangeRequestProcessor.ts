@@ -179,7 +179,6 @@ export class ChangeRequestProcessor {
       }
 
       console.log('Change request approved successfully. New total:', newTotal);
-      console.log('Customer portal link (permanent):', estimateLink);
       return { success: true, newTotal, appliedChanges: quoteUpdates };
     } catch (error) {
       console.error('Error approving change request:', error);

@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
 import { validateCustomerChangeRequest } from '../_shared/customerChangeRequest.ts';
+import { internalHeaders } from '../_shared/security.ts';
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
   // A repeat of an identical request returns the earlier one; don't alert the admin twice.
   if (saved?.created_at && Date.now() - new Date(saved.created_at).getTime() > 5000) return json({ id, duplicate: true });
   const { error: notificationError } = await db.functions.invoke('send-admin-notification', {
+    headers: internalHeaders(),
     body: { invoiceId: body.invoice_id, notificationType: 'change_request', metadata: {
       requestType: body.request_type, customerComments: body.customer_comments, customerEmail: saved?.customer_email,
     } },

@@ -120,7 +120,7 @@ const handler = async (req: Request): Promise<Response> => {
         console.warn('Email sending failed (non-critical):', error);
         emailError = error.message || 'Email delivery failed';
       } else {
-        console.log(`Confirmation email sent successfully to ${quote.email}`);
+        console.log('Confirmation email sent successfully');
         emailSent = true;
       }
     } catch (error) {

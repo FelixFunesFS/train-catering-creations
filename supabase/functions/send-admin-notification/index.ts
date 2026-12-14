@@ -3,7 +3,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
 import { buildAdminNotificationEmail } from './buildEmail.ts';
-import { internalHeaders } from '../_shared/security.ts';
+import { internalHeaders, requireAdminOrInternal } from '../_shared/security.ts';
 import { formatCurrency } from '../_shared/emailTemplates.ts';
 
 const corsHeaders = {
@@ -23,6 +23,8 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    const denied = await requireAdminOrInternal(req, corsHeaders);
+    if (denied) return denied;
     const { invoiceId, notificationType, metadata = {} }: AdminNotificationRequest = await req.json();
 
     console.log(`[Admin Notification] Type: ${notificationType}, Invoice: ${invoiceId}`);

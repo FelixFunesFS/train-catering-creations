@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { signValue, signatureMatches } from '../_shared/security.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,7 +7,6 @@ const corsHeaders = {
 };
 
 // Simple token for staff access (can be upgraded to per-user tokens later)
-const STAFF_TOKEN = 'soul-trains-staff-2024';
 
 interface QuoteRequest {
   id: string;
@@ -261,25 +261,33 @@ Deno.serve(async (req) => {
 
   try {
     const url = new URL(req.url);
-    const token = url.searchParams.get('token');
-
-    // Simple token validation
-    if (token !== STAFF_TOKEN) {
-      console.log('Invalid or missing staff token');
-      return new Response(
-        JSON.stringify({ error: 'Invalid or missing token. Use ?token=<staff_token>' }),
-        { 
-          status: 401, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-        }
-      );
-    }
-
-    // Create Supabase client with service role for full access
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const siteUrl = Deno.env.get('SITE_URL') || 'https://www.soultrainseatery.com';
     const supabase = createClient(supabaseUrl, supabaseKey);
+    const deny = () => new Response(JSON.stringify({ error: 'This calendar link is not valid. Open the staff schedule and subscribe again.' }),
+      { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    const onTeam = async (userId: string) => {
+      const { data } = await supabase.from('user_roles').select('role').eq('user_id', userId).in('role', ['staff', 'admin']).limit(1);
+      return !!data?.length;
+    };
+
+    // A signed-in team member asks for their own personal calendar address
+    if (req.method === 'POST') {
+      const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      const { data: { user } } = await supabase.auth.getUser(jwt);
+      if (!user || !(await onTeam(user.id))) return deny();
+      const feedUrl = `${supabaseUrl}/functions/v1/staff-calendar-feed?u=${user.id}&token=${await signValue('staff-calendar', user.id)}`;
+      return new Response(JSON.stringify({ url: feedUrl }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    // The calendar app presents that personal address; it stops working when the person leaves the team
+    const userId = url.searchParams.get('u') || '';
+    if (!/^[0-9a-f-]{36}$/i.test(userId)
+      || !(await signatureMatches('staff-calendar', userId, url.searchParams.get('token')))
+      || !(await onTeam(userId))) {
+      return deny();
+    }
 
     // Query approved/confirmed events from today onwards
     // Also include cancelled ones to show them as struck-through

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { signatureMatches } from "../_shared/security.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,12 +19,13 @@ serve(async (req) => {
   try {
     const url = new URL(req.url);
     const invoiceId = url.searchParams.get('invoice');
-    const emailType = url.searchParams.get('type') || 'estimate';
+    const emailType = (url.searchParams.get('type') || 'estimate').replace(/[^a-z_]/gi, '').slice(0, 40);
 
-    console.log(`[track-email-open] Tracking email open for invoice: ${invoiceId}, type: ${emailType}`);
+    // Only an image address this backend wrote into an email is counted; anything else just gets the image
+    const genuine = !!invoiceId && /^[0-9a-f-]{36}$/i.test(invoiceId)
+      && await signatureMatches('email-open', invoiceId, url.searchParams.get('sig'));
 
-    if (!invoiceId) {
-      console.log('[track-email-open] Missing invoice ID, returning pixel');
+    if (!genuine) {
       return new Response(TRANSPARENT_GIF, {
         headers: {
           ...corsHeaders,

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.1";
+import { internalHeaders } from '../_shared/security.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,12 +40,13 @@ const handler = async (req: Request): Promise<Response> => {
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")
       .select(
-        "id, workflow_status, document_type, quote_request_id, customer_access_token, total_amount, last_status_change, last_customer_interaction"
+        "id, workflow_status, document_type, quote_request_id, customer_access_token, token_expires_at, total_amount, last_status_change, last_customer_interaction"
       )
       .eq("customer_access_token", token)
       .single();
 
-    if (invoiceError || !invoice) {
+    const linkExpired = !!invoice?.token_expires_at && new Date(invoice.token_expires_at).getTime() <= Date.now();
+    if (invoiceError || !invoice || linkExpired) {
       console.error("[approve-estimate] invoice lookup failed:", invoiceError);
       return new Response(JSON.stringify({ error: "Invalid or expired link" }), {
         status: 404,
@@ -147,6 +149,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Send admin notification (non-blocking)
     try {
       await supabase.functions.invoke('send-admin-notification', {
+        headers: internalHeaders(),
         body: {
           invoiceId: invoice.id,
           notificationType: 'customer_approval',

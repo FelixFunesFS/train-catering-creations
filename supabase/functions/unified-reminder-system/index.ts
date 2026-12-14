@@ -5,6 +5,7 @@ import {
   generateStandardEmail,
   getEmailContentBlocks
 } from '../_shared/emailTemplates.ts';
+import { requireAdminOrInternal } from '../_shared/security.ts';
 import { formatDateToString, addDays, subtractDays, getTodayString } from '../_shared/dateHelpers.ts';
 
 const corsHeaders = {
@@ -44,6 +45,9 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Run by the scheduler or an admin only: this changes invoice and event statuses
+    const denied = await requireAdminOrInternal(req, corsHeaders);
+    if (denied) return denied;
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);

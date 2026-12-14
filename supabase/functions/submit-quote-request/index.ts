@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { internalHeaders } from '../_shared/security.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -74,14 +75,22 @@ serve(async (req) => {
     if (idempotencyKey) {
       const { data: existing, error: idemErr } = await supabase
         .from('quote_requests')
-        .select('id')
+        .select('id, email')
         .eq('idempotency_key', idempotencyKey)
         .maybeSingle();
 
       if (idemErr) {
         console.warn('[idempotency] lookup error (proceeding):', idemErr);
       } else if (existing?.id) {
-        console.log(`[idempotency] returning existing quote ${existing.id} for key ${idempotencyKey}`);
+        // Only the person who sent the first copy gets its reference back
+        const sameSender = String(existing.email || '').trim().toLowerCase() === String(payload.email || '').trim().toLowerCase();
+        if (!sameSender) {
+          return new Response(
+            JSON.stringify({ success: false, error: 'This request could not be submitted. Please refresh the page and try again.' }),
+            { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        console.log('[idempotency] returning existing quote for a repeated submission');
         return new Response(
           JSON.stringify({ success: true, quote_id: existing.id, deduplicated: true }),
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -101,7 +110,7 @@ serve(async (req) => {
       console.error('Rate limit check error:', countError);
       // Don't block on rate limit check failure, but log it
     } else if (count !== null && count >= MAX_SUBMISSIONS_PER_WINDOW) {
-      console.log(`Rate limit exceeded for email: ${sanitizedEmail} (${count} submissions in window)`);
+      console.log(`Rate limit exceeded (${count} submissions in window)`);
 
       // Log to submission_failures so admin can manually follow up with this lead.
       // Best-effort; never block the 429 response.
@@ -172,7 +181,7 @@ serve(async (req) => {
       idempotency_key: idempotencyKey,
     };
 
-    console.log('Inserting quote request for:', insertPayload.email);
+    console.log('Inserting quote request');
 
     // Insert with service role (bypasses RLS)
     const { data, error } = await supabase
@@ -204,7 +213,7 @@ serve(async (req) => {
         // Note: supabase-js v2 doesn't expose `signal` on functions.invoke,
         // so we race the invocation against the AbortController manually.
         const result = await Promise.race([
-          supabase.functions.invoke(fnName, { body: { quote_id: quoteId } }),
+          supabase.functions.invoke(fnName, { headers: internalHeaders(), body: { quote_id: quoteId } }),
           new Promise((_, reject) =>
             ctrl.signal.addEventListener('abort', () =>
               reject(new Error(`timeout after ${timeoutMs}ms`))

@@ -48,7 +48,7 @@ const handler = async (req: Request): Promise<Response> => {
       isDueNow
     } = body;
 
-    console.log(`Sending payment reminder for invoice ${invoiceId} to ${customerEmail}`, { milestoneType, isDueNow });
+    console.log(`Sending payment reminder for invoice ${invoiceId}`, { milestoneType, isDueNow });
 
     // Get invoice details including access token
     const { data: invoice, error: invoiceError } = await supabase
@@ -193,7 +193,7 @@ const handler = async (req: Request): Promise<Response> => {
       })
       .eq('id', invoiceId);
 
-    console.log(`Payment reminder sent successfully to ${customerEmail}`);
+    console.log('Payment reminder sent successfully');
 
     return new Response(
       JSON.stringify({ success: true, message: 'Reminder sent successfully' }),

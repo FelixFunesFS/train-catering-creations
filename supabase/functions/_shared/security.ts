@@ -110,12 +110,14 @@ export async function verifyInvoiceAccess(invoiceId: string, accessToken: string
 
     const { data, error } = await supabase
       .from('invoices')
-      .select('id')
+      .select('id, token_expires_at')
       .eq('id', invoiceId)
       .eq('customer_access_token', accessToken)
       .single();
 
-    return !error && !!data;
+    if (error || !data) return false;
+    // An expired link opens nothing, the same rule the estimate page itself applies
+    return !data.token_expires_at || new Date(data.token_expires_at).getTime() > Date.now();
   } catch {
     return false;
   }
@@ -305,4 +307,22 @@ export async function requireAdminOrInternal(req: Request, corsHeaders: Record<s
     reason: auth.error,
   });
   return createUnauthorizedResponse('Unauthorized', corsHeaders);
+}
+
+/**
+ * A short signature only this backend can produce, for links that cannot carry a sign-in
+ * (an email's open-tracking image, a calendar subscription). Keyed by the service key.
+ */
+export async function signValue(purpose: string, value: string): Promise<string> {
+  const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  if (!secret) return '';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${purpose}:${value}`));
+  return Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+}
+
+export async function signatureMatches(purpose: string, value: string, signature: string | null): Promise<boolean> {
+  if (!signature) return false;
+  const expected = await signValue(purpose, value);
+  return expected.length > 0 && expected === signature;
 }

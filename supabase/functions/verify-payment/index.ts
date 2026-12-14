@@ -1,7 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
-import { createErrorResponse } from '../_shared/security.ts';
+import { createErrorResponse, createUnauthorizedResponse, isInternalRequest, verifyAdminAuth, verifyInvoiceAccess } from '../_shared/security.ts';
+import { bookingDepositCovered } from '../_shared/bookingConfirmation.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,6 +18,7 @@ const stripe = new Stripe(stripeSecretKey, { apiVersion: "2023-10-16" });
 
 interface VerifyPaymentRequest {
   session_id: string;
+  access_token?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -25,11 +27,22 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { session_id }: VerifyPaymentRequest = await req.json();
+    const { session_id, access_token }: VerifyPaymentRequest = await req.json();
     
-    if (!session_id) {
+    if (!session_id || typeof session_id !== 'string' || session_id.length > 200) {
       throw new Error('Session ID is required');
     }
+
+    // The caller must hold the estimate link of the invoice this payment belongs to, or be an admin
+    const { data: owned } = await supabase
+      .from('payment_transactions')
+      .select('invoice_id')
+      .eq('stripe_session_id', session_id)
+      .maybeSingle();
+    if (!owned?.invoice_id) return createUnauthorizedResponse('Unauthorized', corsHeaders);
+    const allowed = (typeof access_token === 'string' && access_token.length > 0 && await verifyInvoiceAccess(owned.invoice_id, access_token))
+      || isInternalRequest(req) || (await verifyAdminAuth(req)).isAdmin;
+    if (!allowed) return createUnauthorizedResponse('Unauthorized', corsHeaders);
 
     console.log('Verifying payment for session');
 
@@ -42,17 +55,25 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log('Session status:', session.payment_status);
 
-    // Update payment transaction in database
-    const { data: transaction, error: updateError } = await supabase
-      .from('payment_transactions')
-      .update({
-        status: session.payment_status === 'paid' ? 'completed' : 'failed',
-        processed_at: new Date().toISOString(),
-        stripe_payment_intent_id: session.payment_intent as string,
-      })
-      .eq('stripe_session_id', session_id)
-      .select()
-      .single();
+    // Record a payment Stripe confirms as paid. Anything else is left as it is:
+    // a bank payment still clearing, or an unfinished page, is not a failure.
+    const paid = session.payment_status === 'paid';
+    const { data: transaction, error: updateError } = paid
+      ? await supabase
+          .from('payment_transactions')
+          .update({
+            status: 'completed',
+            processed_at: new Date().toISOString(),
+            stripe_payment_intent_id: session.payment_intent as string,
+          })
+          .eq('stripe_session_id', session_id)
+          .select()
+          .single()
+      : await supabase
+          .from('payment_transactions')
+          .select()
+          .eq('stripe_session_id', session_id)
+          .single();
 
     if (updateError) {
       console.error('Error updating transaction');
@@ -94,7 +115,12 @@ const handler = async (req: Request): Promise<Response> => {
         })
         .eq('id', transaction.invoice_id);
 
-      if (totalPaid > 0) {
+      const { data: planSteps } = await supabase
+        .from('payment_milestones')
+        .select('amount_cents, due_date')
+        .eq('invoice_id', transaction.invoice_id);
+
+      if (bookingDepositCovered(totalPaid, invoiceTotal, planSteps ?? [])) {
         const { data: invQ } = await supabase.from('invoices').select('quote_request_id').eq('id', transaction.invoice_id).single();
         if (invQ?.quote_request_id) {
           await supabase.from('quote_requests').update({ workflow_status: 'confirmed' })

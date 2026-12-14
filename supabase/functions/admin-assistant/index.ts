@@ -59,6 +59,8 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
+  // The page is a short route-like label only, so it cannot carry instructions
+  const page = typeof body.page === 'string' ? body.page.replace(/[^\w\-/?=&. ]/g, '').slice(0, 80) : '';
   const messages = (body.messages ?? [])
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .slice(-30)
@@ -80,7 +82,7 @@ serve(async (req) => {
       .join("");
     const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">
 <h2 style="margin:0 0 8px">Admin Assistant - Developer Request</h2>
-<p><strong>From:</strong> ${esc(requester)}<br/><strong>Page:</strong> ${esc(body.page ?? "")}<br/><strong>Sent:</strong> ${new Date().toISOString()}</p>
+<p><strong>From:</strong> ${esc(requester)}<br/><strong>Page:</strong> ${esc(page)}<br/><strong>Sent:</strong> ${new Date().toISOString()}</p>
 <h3 style="margin:16px 0 4px">What they need</h3><p>${esc(intent || "(not provided)").replace(/\n/g, "<br/>")}</p>
 <h3 style="margin:16px 0 4px">Conversation</h3>${transcript || "<p>(no conversation)</p>"}
 </div>`;
@@ -126,7 +128,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: MODEL,
-        instructions: SYSTEM_PROMPT + (body.page ? `\n\nThe admin is currently on page: ${body.page}` : ""),
+        instructions: SYSTEM_PROMPT + (page ? `\n\nThe admin is currently on page: ${page}` : ""),
         input: messages,
         stream: true,
         store: false,

@@ -50,13 +50,20 @@ serve(async (req: Request): Promise<Response> => {
 
     // Resolve invoice from session_id if invoice_id not provided
     let resolvedInvoiceId = invoice_id;
-    if (!resolvedInvoiceId && session_id) {
+    if (session_id) {
+      // A payment page is only ever read for the invoice it was opened for
       const { data: tx } = await supabase
         .from("payment_transactions")
         .select("invoice_id")
         .eq("stripe_session_id", session_id)
         .maybeSingle();
-      resolvedInvoiceId = tx?.invoice_id;
+      if (!tx?.invoice_id || (invoice_id && tx.invoice_id !== invoice_id)) {
+        return new Response(
+          JSON.stringify({ error: "Could not locate invoice", code: "NOT_FOUND" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      resolvedInvoiceId = tx.invoice_id;
     }
 
     if (!resolvedInvoiceId) {

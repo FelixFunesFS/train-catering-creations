@@ -39,8 +39,6 @@ const handler = async (req: Request): Promise<Response> => {
       payment_type,
       amount: customAmount,
       milestone_id,
-      success_url,
-      cancel_url,
       ui_mode
     }: CheckoutRequest = await req.json();
 
@@ -172,6 +170,7 @@ const handler = async (req: Request): Promise<Response> => {
         .from("payment_milestones")
         .select("amount_cents")
         .eq("id", milestone_id)
+        .eq("invoice_id", invoice_id)
         .single();
 
       paymentAmount = milestone ? milestone.amount_cents : balanceRemaining;
@@ -259,8 +258,9 @@ const handler = async (req: Request): Promise<Response> => {
       sessionParams.ui_mode = 'embedded';
       sessionParams.return_url = returnUrl;
     } else {
-      sessionParams.success_url = success_url || defaultSuccessUrl;
-      sessionParams.cancel_url = cancel_url || defaultCancelUrl;
+      // Return addresses are always this site's own pages, never taken from the request
+      sessionParams.success_url = defaultSuccessUrl;
+      sessionParams.cancel_url = defaultCancelUrl;
     }
 
     // GUARD: never start a second checkout while a prior one is still

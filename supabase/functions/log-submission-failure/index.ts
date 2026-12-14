@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { internalHeaders } from '../_shared/security.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -70,7 +71,7 @@ serve(async (req) => {
 
     // Fire-and-forget admin notification (debounced inside notifier)
     supabase.functions
-      .invoke("notify-submission-failure", { body: { failure_id: data.id } })
+      .invoke("notify-submission-failure", { headers: internalHeaders(), body: { failure_id: data.id } })
       .catch((e) => console.warn("[log-submission-failure] notify error:", e));
 
     return new Response(JSON.stringify({ success: true, id: data.id }), {

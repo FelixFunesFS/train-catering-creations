@@ -5,6 +5,7 @@
 
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { translateDeclineCode, type DeclineDetails } from "./declineMessages.ts";
+import { internalHeaders } from "./security.ts";
 
 export { translateDeclineCode, issuerReference, DECLINE_DISCLAIMER } from "./declineMessages.ts";
 export type { DeclineDetails, ReferenceFact } from "./declineMessages.ts";
@@ -23,6 +24,7 @@ export async function flagDeclineOnce(supabase: any, where: { id?: string; sessi
   if (error || !data?.invoice_id) return false;
   try {
     await supabase.functions.invoke("send-admin-notification", {
+      headers: internalHeaders(),
       body: {
         invoiceId: data.invoice_id,
         notificationType: "payment_failed",

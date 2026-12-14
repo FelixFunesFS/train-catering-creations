@@ -9,7 +9,7 @@ import {
   type ContentBlock,
   formatServiceType,
 } from "../_shared/emailTemplates.ts";
-import { escapeHtml, createErrorResponse, internalHeaders } from "../_shared/security.ts";
+import { escapeHtml, createErrorResponse, internalHeaders, requireAdminOrInternal } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,6 +31,8 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    const denied = await requireAdminOrInternal(req, corsHeaders);
+    if (denied) return denied;
     const { quote_id }: QuoteNotificationRequest = await req.json();
     console.log('Quote notification request received');
 

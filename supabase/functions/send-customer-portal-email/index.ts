@@ -7,7 +7,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
-import { isInternalRequest, verifyAdminAuth } from '../_shared/security.ts';
+import { isInternalRequest, signValue, verifyAdminAuth } from '../_shared/security.ts';
 import { 
   generateStandardEmail,
   EMAIL_CONFIGS,
@@ -136,7 +136,6 @@ const handler = async (req: Request): Promise<Response> => {
     const portalUrl = `${siteUrl}/estimate?token=${invoice.customer_access_token}`;
     const lineItems = invoice.invoice_line_items || [];
     
-    console.log(`Generated portal URL: ${portalUrl}`);
 
     // Map type to EmailType
     const emailType = mapTypeToEmailType(type);
@@ -220,7 +219,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Add tracking pixel for estimate emails
     if (emailType === 'estimate_ready') {
-      htmlContent += generateTrackingPixel(invoice.id, 'estimate_ready');
+      htmlContent += generateTrackingPixel(invoice.id, 'estimate_ready', await signValue('email-open', invoice.id));
     }
 
     // Build subject line
@@ -251,7 +250,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const recipientEmail = override_email || quote.email;
-    console.log(`Sending email to: ${recipientEmail}${override_email ? ' (override)' : ''}`);
+    console.log(`Sending email${override_email ? ' (to an alternate address)' : ''}`);
 
     const { error: emailError } = await supabase.functions.invoke('send-smtp-email', {
       body: { to: recipientEmail, subject, html: htmlContent }
@@ -270,7 +269,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
     await logAttempt('sent', null);
 
-    console.log(`Customer portal email sent successfully to ${recipientEmail}`);
+    console.log('Customer portal email sent successfully');
 
     return new Response(JSON.stringify({ 
       success: true,

@@ -21,8 +21,6 @@ export class EmailNotificationService {
    */
   async sendChangeRequestResponse(options: EmailNotificationOptions): Promise<{ success: boolean; error?: string }> {
     try {
-      console.log('Sending change request notification via edge function:', options);
-
       const { data, error } = await supabase.functions.invoke('send-change-request-notification', {
         body: options
       });
@@ -32,7 +30,6 @@ export class EmailNotificationService {
         return { success: false, error: error.message };
       }
 
-      console.log('Email notification sent successfully to:', options.to);
       return data || { success: true };
     } catch (error) {
       console.error('Error in sendChangeRequestResponse:', error);

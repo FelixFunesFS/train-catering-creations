@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.1";
 import { generateStandardEmail, EMAIL_CONFIGS, formatCurrency, BRAND_COLORS } from "../_shared/emailTemplates.ts";
-import { requireAdminOrInternal } from '../_shared/security.ts';
+import { escapeHtml, requireAdminOrInternal } from '../_shared/security.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,9 +32,30 @@ const handler = async (req: Request): Promise<Response> => {
     const denied = await requireAdminOrInternal(req, corsHeaders);
     if (denied) return denied;
 
-    const { to, customerName, eventName, action, adminResponse, costChange, estimateLink }: EmailNotificationRequest = await req.json();
+    const body: EmailNotificationRequest = await req.json();
+    const { action, costChange } = body;
+    const to = String(body.to || '').trim().toLowerCase();
+    if (!['approved', 'rejected', 'request_more_info'].includes(action) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || to.length > 254) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid request' }), { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders } });
+    }
+    // The reply only ever goes to someone who has a request on file with us
+    const { data: knownCustomer } = await supabase.from('quote_requests').select('id').ilike('email', to.replace(/[%_\\]/g, '\\$&')).limit(1);
+    if (!knownCustomer?.length) {
+      return new Response(JSON.stringify({ success: false, error: 'Recipient is not a customer on file' }), { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders } });
+    }
+    // Everything typed by a person is shown as text, and the link always points at this site's estimate page
+    const customerName = escapeHtml(String(body.customerName || 'Valued Customer').slice(0, 200));
+    const eventName = escapeHtml(String(body.eventName || 'Your Event').slice(0, 200));
+    const adminResponse = body.adminResponse ? escapeHtml(String(body.adminResponse).slice(0, 5000)) : undefined;
+    let estimateLink: string | undefined;
+    try {
+      const linkToken = body.estimateLink ? new URL(body.estimateLink).searchParams.get('token') : null;
+      if (linkToken && /^[0-9a-f-]{36}$/i.test(linkToken)) {
+        estimateLink = `${Deno.env.get('SITE_URL') || 'https://www.soultrainseatery.com'}/estimate?token=${linkToken}`;
+      }
+    } catch { /* no link */ }
 
-    console.log('Sending change request notification:', { to, customerName, eventName, action });
+    console.log('Sending change request notification:', { action });
 
     // Determine status content based on action
     let statusTitle = '';
@@ -90,7 +111,7 @@ const handler = async (req: Request): Promise<Response> => {
         break;
     }
 
-    const subject = `Change Request ${action === 'approved' ? 'Approved' : action === 'rejected' ? 'Update' : 'Information Needed'} - ${eventName}`;
+    const subject = `Change Request ${action === 'approved' ? 'Approved' : action === 'rejected' ? 'Update' : 'Information Needed'} - ${String(body.eventName || 'Your Event').replace(/[\r\n]/g, ' ').slice(0, 120)}`;
     const preheaderText = action === 'approved' 
       ? "Your menu change request has been approved! View your updated estimate."
       : action === 'rejected' 
@@ -145,7 +166,7 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    console.log('Email notification sent successfully to:', to);
+    console.log('Email notification sent successfully');
     return new Response(
       JSON.stringify({ success: true }),
       {

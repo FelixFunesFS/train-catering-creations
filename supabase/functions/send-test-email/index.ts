@@ -50,6 +50,8 @@ const SAMPLE_DATA = {
   adminResponse: 'We can add grilled vegetable skewers at $8 per person.'
 };
 
+const TEST_INBOX = Deno.env.get('ADMIN_EMAIL') || 'soultrainseatery@gmail.com';
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -62,7 +64,9 @@ const handler = async (req: Request): Promise<Response> => {
     if (denied) return denied;
 
     const body: TestEmailRequest = await req.json();
-    const { fromEmail, toEmail, emailType, variant } = body;
+    const { fromEmail, emailType, variant } = body;
+    // Test emails only ever go to the business inbox, whatever the request names
+    const toEmail = TEST_INBOX;
 
     if (!toEmail) {
       throw new Error('Missing required field: toEmail');
@@ -175,7 +179,7 @@ const handler = async (req: Request): Promise<Response> => {
       `;
     }
 
-    console.log(`Attempting to send test email to ${toEmail}`);
+    console.log('Attempting to send test email');
 
     // Send test email via SMTP
     const { data: emailResult, error: emailError } = await supabase.functions.invoke('send-smtp-email', {
@@ -192,7 +196,7 @@ const handler = async (req: Request): Promise<Response> => {
       throw emailError;
     }
 
-    console.log('Test email sent successfully:', emailResult);
+    console.log('Test email sent successfully');
 
     return new Response(JSON.stringify({ 
       success: true, 

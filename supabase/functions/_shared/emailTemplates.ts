@@ -283,6 +283,12 @@ export function generateEmailHeader(title: string = "Soul Train's Eatery"): stri
 `;
 }
 
+/** Customer-typed text is shown as text, never as markup. */
+function escapeText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/&(?!(?:amp|lt|gt|quot|#39|#x2F|#x60|#x3D);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 export function generateEventDetailsCard(quote: any): string {
   /**
    * Format date for event card (short format)
@@ -312,7 +318,7 @@ export function generateEventDetailsCard(quote: any): string {
 <tr>
 <td style="padding:16px;">
 <h3 style="margin:0 0 4px 0;color:${BRAND_COLORS.crimson};font-size:18px;">
-  ${quote.event_name || 'Your Event'}
+  ${escapeText(quote.event_name) || 'Your Event'}
   ${quote.event_type === 'military_function' ? `<span style="display:inline-block;background:#dbeafe;color:#1d4ed8;font-size:12px;padding:2px 8px;border-radius:4px;margin-left:8px;vertical-align:middle;">🎖️ Military</span>` : ''}
 </h3>
 <p style="margin:0 0 12px 0;font-size:13px;color:#666;">
@@ -322,7 +328,7 @@ export function generateEventDetailsCard(quote: any): string {
 </p>
 ${quote.military_organization ? `
 <p style="margin:0 0 10px 0;font-size:14px;color:#1d4ed8;">
-  <strong>Organization:</strong> ${quote.military_organization}
+  <strong>Organization:</strong> ${escapeText(quote.military_organization)}
 </p>
 ` : ''}
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
@@ -336,10 +342,10 @@ ${quote.military_organization ? `
 </tr>
 <tr>
 <td width="50%" style="padding:4px 8px 4px 0;font-size:14px;vertical-align:top;">
-<span style="color:#666;">📍</span> ${quote.location || 'TBD'}
+<span style="color:#666;">📍</span> ${escapeText(quote.location) || 'TBD'}
 </td>
 <td width="50%" style="padding:4px 0 4px 8px;font-size:14px;vertical-align:top;">
-<span style="color:#666;">👥</span> ${quote.guest_count || 0} guests
+<span style="color:#666;">👥</span> ${Number(quote.guest_count) || 0} guests
 </td>
 </tr>
 <tr>
@@ -350,7 +356,7 @@ ${quote.military_organization ? `
 </table>
 ${quote.special_requests ? `
 <p style="margin:10px 0 0 0;padding-top:10px;border-top:1px solid #ddd;font-size:13px;color:#666;font-style:italic;">
-<strong>Note:</strong> ${quote.special_requests}
+<strong>Note:</strong> ${escapeText(quote.special_requests)}
 </p>
 ` : ''}
 </td>
@@ -1190,10 +1196,10 @@ ${item.description ? `<div style="font-size:12px;color:#666;margin-top:2px;">${i
   return tableHtml;
 }
 
-export function generateTrackingPixel(invoiceId: string, emailType: string): string {
+export function generateTrackingPixel(invoiceId: string, emailType: string, signature: string): string {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  if (!supabaseUrl) return '';
-  return `<img src="${supabaseUrl}/functions/v1/track-email-open?invoice=${invoiceId}&type=${emailType}&t=${Date.now()}" alt="" width="1" height="1" style="display:block;width:1px;height:1px;border:0;" />`;
+  if (!supabaseUrl || !signature) return '';
+  return `<img src="${supabaseUrl}/functions/v1/track-email-open?invoice=${invoiceId}&type=${emailType}&sig=${signature}&t=${Date.now()}" alt="" width="1" height="1" style="display:block;width:1px;height:1px;border:0;" />`;
 }
 
 export function generatePreheader(text: string): string {

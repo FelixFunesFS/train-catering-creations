@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarSync, Copy, Check, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,19 +10,27 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
-const STAFF_TOKEN = 'soul-trains-staff-2024';
-const SUPABASE_URL = 'https://qptprrqjlcvfkhfdnnoa.supabase.co';
 
 export function SubscribeCalendarButton({ variant = 'default' }: { variant?: 'default' | 'icon' }) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
 
-  // Generate URLs for different platforms
-  const httpsUrl = `${SUPABASE_URL}/functions/v1/staff-calendar-feed?token=${STAFF_TOKEN}`;
+  // Each team member gets a personal calendar address from the server; it stops working if they leave the team
+  const [httpsUrl, setHttpsUrl] = useState('');
   const webcalUrl = httpsUrl.replace('https://', 'webcal://');
 
+  useEffect(() => {
+    let cancelled = false;
+    supabase.functions.invoke('staff-calendar-feed', { method: 'POST', body: {} }).then(({ data }) => {
+      if (!cancelled && typeof data?.url === 'string') setHttpsUrl(data.url);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   const handleCopy = async () => {
+    if (!httpsUrl) return;
     try {
       await navigator.clipboard.writeText(httpsUrl);
       setCopied(true);
@@ -34,6 +42,10 @@ export function SubscribeCalendarButton({ variant = 'default' }: { variant?: 'de
   };
 
   const handleSubscribe = () => {
+    if (!httpsUrl) {
+      toast.error('Your calendar link is not ready yet. Please try again in a moment.');
+      return;
+    }
     // For iOS/macOS, webcal:// opens directly in Calendar app
     // For Android/others, we show the dialog with instructions
     const isApple = /iPhone|iPad|iPod|Mac/i.test(navigator.userAgent);

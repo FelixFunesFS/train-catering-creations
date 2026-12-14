@@ -40,7 +40,7 @@ export default function PaymentSuccess() {
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('verify-payment', {
-        body: { session_id: sessionId }
+        body: { session_id: sessionId, access_token: token }
       });
 
       if (error) throw error;
