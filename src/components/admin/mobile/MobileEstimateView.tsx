@@ -55,7 +55,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
-import { formatTime, formatServiceType, formatEventType, formatReferralSource } from '@/utils/formatters';
+import { formatCurrency, formatTime, formatServiceType, formatEventType, formatReferralSource } from '@/utils/formatters';
 import { useRegenerateLineItems } from '@/hooks/useRegenerateLineItems';
 import { AddLineItemModal } from '@/components/admin/billing/AddLineItemModal';
 import { EmailPreview } from '@/components/admin/billing/EmailPreview';
@@ -261,12 +261,6 @@ export function MobileEstimateView({ quote, invoice, onClose }: MobileEstimateVi
     };
   }, [hasUnsavedChanges, currentInvoice, editableLineItems, discountAmount, discountType, discountDescription, isGovernment]);
 
-  const formatCurrency = (cents: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(cents / 100);
-  };
 
   if (showPreview) {
     return (

@@ -1,3 +1,4 @@
+import { formatCurrency } from './formatters';
 /**
  * Shared payment formatting utilities for customer portal
  * Single source of truth for milestone labels, currency formatting, and status logic
@@ -19,12 +20,8 @@ export interface MilestoneStatus {
   isUpcoming: boolean;
 }
 
-/**
- * Format cents to USD currency string
- */
-export const formatPaymentCurrency = (cents: number): string => {
-  return `$${(cents / 100).toFixed(2)}`;
-};
+/** Same output as every other amount on screen: commas and two decimals. */
+export const formatPaymentCurrency = (cents: number): string => formatCurrency(cents);
 
 /**
  * Get human-readable milestone type label

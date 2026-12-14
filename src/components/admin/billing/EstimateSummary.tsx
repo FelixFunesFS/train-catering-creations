@@ -1,4 +1,5 @@
 import { Tag } from 'lucide-react';
+import { formatCurrency as formatCents } from '@/utils/formatters';
 
 interface EstimateSummaryProps {
   subtotal: number; // in cents
@@ -8,13 +9,6 @@ interface EstimateSummaryProps {
   discountAmount?: number; // in cents (for fixed) or percentage points (for percentage)
   discountType?: 'percentage' | 'fixed' | null;
   discountDescription?: string | null;
-}
-
-function formatCents(cents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
 }
 
 export function EstimateSummary({ 

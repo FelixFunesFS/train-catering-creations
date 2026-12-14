@@ -130,29 +130,29 @@ export function PaymentCard({
       <Card className="border-border lg:rounded-none lg:border-0 lg:bg-transparent">
         <CardContent className="pt-6 space-y-4">
           <div className="text-center space-y-2">
-            <PartyPopper className="h-10 w-10 text-emerald-600 mx-auto" />
-            <h3 className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
+            <PartyPopper className="h-10 w-10 text-success mx-auto" />
+            <h3 className="text-lg font-semibold text-success">
               All Payments Complete!
             </h3>
-            <p className="text-sm text-emerald-600 dark:text-emerald-500">
+            <p className="text-sm text-muted-foreground">
               Thank you for your payment of {formatPaymentCurrency(totalAmount)}
             </p>
           </div>
           
           {/* Show payment history */}
           <div className="pt-4 border-t border-border">
-            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 mb-2">Payment Summary</p>
+            <p className="text-sm font-medium text-foreground mb-2">Payment Summary</p>
             <div className="space-y-2">
               {milestones.map((milestone, index) => (
                 <div 
                   key={milestone.id || index}
                   className="flex items-center justify-between text-sm"
                 >
-                  <span className="flex items-center gap-2 text-emerald-600 dark:text-emerald-500">
+                  <span className="flex items-center gap-2 text-success">
                     <CheckCircle2 className="h-4 w-4" />
                     {getMilestoneLabel(milestone.milestone_type)}
                   </span>
-                  <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className="font-medium tabular-nums text-foreground">
                     {formatPaymentCurrency(milestone.amount_cents)}
                   </span>
                 </div>
@@ -170,18 +170,18 @@ export function PaymentCard({
         <CardTitle className="flex items-center gap-2 lg:text-lg">
           {showPaymentActions ? (
             <>
-              <CreditCard className="h-5 w-5 text-primary" />
+              <CreditCard className="h-5 w-5 text-muted-foreground" />
               Make a Payment
             </>
           ) : (
             <>
-              <Clock className="h-5 w-5 text-primary" />
+              <Clock className="h-5 w-5 text-muted-foreground" />
               Payment Schedule
             </>
           )}
         </CardTitle>
         {showPaymentActions && processingPayment && (
-          <div className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+          <div className="mt-2 rounded-md border border-border p-3 text-sm">
             <p className="font-semibold">Your bank payment is processing</p>
             <p className="text-muted-foreground">
               We received a payment of {formatPaymentCurrency(processingPayment.amount)} started on{' '}
@@ -234,13 +234,13 @@ export function PaymentCard({
                 </div>
               </div>
             ) : nextUpcomingEnriched ? (
-              <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
+              <div className="p-4 rounded-lg border border-border">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-muted-foreground">
                       Next Payment: {getMilestoneLabel(nextUpcomingEnriched.milestone_type)}
                     </p>
-                    <p className="text-xl font-bold text-foreground mt-1">
+                    <p className="text-xl font-bold text-foreground tabular-nums mt-1">
                       {formatPaymentCurrency(nextUpcomingEnriched.remainingCents)}
                     </p>
                     {nextUpcomingEnriched.remainingCents < nextUpcomingEnriched.amount_cents && (
@@ -281,7 +281,7 @@ export function PaymentCard({
             <span className="font-medium text-foreground">{percentComplete}% Complete</span>
           </div>
           <Progress value={percentComplete} className="h-3" />
-          <div className="flex justify-between text-xs text-muted-foreground">
+          <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
             <span>Paid: {formatPaymentCurrency(amountPaid)}</span>
             <span>Remaining: {formatPaymentCurrency(remaining)}</span>
           </div>
@@ -324,9 +324,9 @@ export function PaymentCard({
                     </p>
                   )}
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right tabular-nums whitespace-nowrap">
                   {isPaid ? (
-                    <p className="font-semibold text-success tabular-nums">
+                    <p className="font-semibold text-success">
                       {formatPaymentCurrency(milestone.amount_cents)}
                     </p>
                   ) : hasPartialPayment ? (
@@ -378,7 +378,7 @@ export function PaymentCard({
                         <span className="text-foreground">
                           {getMilestoneLabel(nextDueEnriched.milestone_type)} ({nextDueEnriched.percentage}%)
                         </span>
-                        <span className="font-bold text-lg">
+                        <span className="font-bold text-lg tabular-nums">
                           {formatPaymentCurrency(nextDueEnriched.remainingCents)}
                         </span>
                       </div>
@@ -416,7 +416,7 @@ export function PaymentCard({
                             </span>
                           )}
                         </div>
-                        <span className="font-bold text-lg">
+                        <span className="font-bold text-lg tabular-nums">
                           {formatPaymentCurrency(nextUpcomingEnriched.remainingCents)}
                         </span>
                       </div>
@@ -484,10 +484,10 @@ export function PaymentCard({
 
                 {/* Full Balance Tab */}
                 <TabsContent value="full" className="space-y-4 mt-4">
-                  <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
+                  <div className="p-4 rounded-lg border border-border">
                     <div className="flex justify-between items-center">
                       <span className="text-foreground">Full Remaining Balance</span>
-                      <span className="font-bold text-xl text-primary">
+                      <span className="font-bold text-xl tabular-nums text-foreground">
                         {formatPaymentCurrency(remaining)}
                       </span>
                     </div>

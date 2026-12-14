@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatCurrency } from '@/utils/formatters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,13 +19,6 @@ interface DiscountEditorProps {
   onApplyDiscount: (amount: number, type: 'percentage' | 'fixed', description: string) => void;
   onRemoveDiscount: () => void;
   disabled?: boolean;
-}
-
-function formatCurrency(cents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
 }
 
 export function DiscountEditor({

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { formatCurrency } from '@/utils/formatters';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRecordPayment } from '@/hooks/useInvoices';
 import { useInvoiceSummary } from '@/hooks/useInvoiceSummary';
@@ -18,13 +19,6 @@ import { EmbeddedCheckout } from './EmbeddedCheckout';
 interface PaymentRecorderProps {
   invoiceId: string;
   onClose: () => void;
-}
-
-function formatCurrency(cents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
 }
 
 export function PaymentRecorder({ invoiceId, onClose }: PaymentRecorderProps) {

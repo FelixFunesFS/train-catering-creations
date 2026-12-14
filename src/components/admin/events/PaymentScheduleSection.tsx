@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatCurrency } from '@/utils/formatters';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -44,9 +45,6 @@ interface PaymentScheduleSectionProps {
   onToggleGovernment: (checked: boolean) => void;
 }
 
-const formatCurrency = (cents: number) => {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
-};
 
 
 const getScheduleTierLabel = (milestones: PaymentMilestone[], _isGovernment: boolean): string => {

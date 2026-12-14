@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2 } from 'lucide-react';
-import { formatDate, formatTime, formatServiceType } from '@/utils/formatters';
+import { formatCurrency, formatDate, formatTime, formatServiceType } from '@/utils/formatters';
 import { getMilestoneLabel, calculateMilestoneBalances } from '@/utils/paymentFormatters';
 import { mapMilestoneReceipts, type ReceiptTransaction } from '@/utils/paymentReceipt';
 import { DEFAULT_TERMS } from '@/hooks/useCateringAgreement';
@@ -286,8 +286,8 @@ export default function EstimatePrintView() {
                     )}
                   </td>
                   <td className="p-3 text-center border-b border-gray-200">{item.quantity}</td>
-                  <td className="p-3 text-right border-b border-gray-200">${(item.unit_price / 100).toFixed(2)}</td>
-                  <td className="p-3 text-right border-b border-gray-200 font-medium">${(item.total_price / 100).toFixed(2)}</td>
+                  <td className="p-3 text-right tabular-nums border-b border-gray-200">{formatCurrency(item.unit_price)}</td>
+                  <td className="p-3 text-right tabular-nums border-b border-gray-200 font-medium">{formatCurrency(item.total_price)}</td>
                 </tr>
               ))}
             </tbody>
@@ -301,32 +301,32 @@ export default function EstimatePrintView() {
 
           {/* Totals */}
           <div className="flex justify-end mb-8">
-            <div className="w-72 avoid-break">
+            <div className="w-72 avoid-break tabular-nums">
               <div className="flex justify-between py-2 border-b border-gray-200">
                 <span className="text-gray-600">Subtotal</span>
-                <span className="font-medium">${(estimate.subtotal / 100).toFixed(2)}</span>
+                <span className="font-medium">{formatCurrency(estimate.subtotal)}</span>
               </div>
               {discountAmount > 0 && (
                 <div className="flex justify-between py-2 border-b border-gray-200 text-green-600">
                   <span>Discount {estimate.discount_description && `(${estimate.discount_description})`}</span>
-                  <span>-${(discountAmount / 100).toFixed(2)}</span>
+                  <span>-{formatCurrency(discountAmount)}</span>
                 </div>
               )}
               {!isGovernment && (
                 <>
                   <div className="flex justify-between py-2 border-b border-gray-200">
                     <span className="text-gray-600">Hospitality Tax (2%)</span>
-                    <span className="font-medium">${((estimate.tax_amount || 0) * 2/9 / 100).toFixed(2)}</span>
+                    <span className="font-medium">{formatCurrency((estimate.tax_amount || 0) * 2/9)}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-gray-200">
                     <span className="text-gray-600">Service Tax (7%)</span>
-                    <span className="font-medium">${((estimate.tax_amount || 0) * 7/9 / 100).toFixed(2)}</span>
+                    <span className="font-medium">{formatCurrency((estimate.tax_amount || 0) * 7/9)}</span>
                   </div>
                 </>
               )}
               <div className="flex justify-between py-3 bg-[#DC143C] text-white px-3 rounded-lg mt-2">
                 <span className="font-bold text-lg">TOTAL</span>
-                <span className="font-bold text-lg">${(estimate.total_amount / 100).toFixed(2)}</span>
+                <span className="font-bold text-lg">{formatCurrency(estimate.total_amount)}</span>
               </div>
             </div>
           </div>
@@ -390,13 +390,13 @@ export default function EstimatePrintView() {
                       {getMilestoneLabel(milestone.milestone_type)}
                     </td>
                     <td className="p-3 text-center border-b border-gray-200">{milestone.percentage}%</td>
-                    <td className="p-3 text-right border-b border-gray-200">
-                      ${(milestone.amount_cents / 100).toFixed(2)}
+                    <td className="p-3 text-right tabular-nums border-b border-gray-200">
+                      {formatCurrency(milestone.amount_cents)}
                     </td>
-                    <td className="p-3 text-right border-b border-gray-200 font-medium">
-                      ${(milestone.remainingCents / 100).toFixed(2)}
+                    <td className="p-3 text-right tabular-nums border-b border-gray-200 font-medium">
+                      {formatCurrency(milestone.remainingCents)}
                     </td>
-                    <td className="p-3 text-right border-b border-gray-200">
+                    <td className="p-3 text-right tabular-nums border-b border-gray-200">
                       {milestone.status === 'paid' && receipts[idx]
                         ? `Paid ${new Date(receipts[idx]!.paidAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} via ${receipts[idx]!.method}`
                         : milestone.due_date ? formatDate(milestone.due_date) : 'TBD'}

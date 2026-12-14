@@ -38,7 +38,7 @@ import { EventRowMenu, type RowAction } from './EventRowMenu';
 import { StatusPill, statusTone, toneFromClasses, type Tone } from './StatusPill';
 import { classifyAttention, owesMoney } from '@/lib/eventAttention';
 import { getProposalStatus, isPreApproval } from '@/utils/proposalStatus';
-import { formatDateTimeShortET } from '@/utils/formatters';
+import { formatCurrency as formatMoney, formatDateTimeShortET } from '@/utils/formatters';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
 import { Database } from '@/integrations/supabase/types';
 
@@ -90,13 +90,7 @@ function formatStatus(status: string): string {
   return status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 
-function formatCurrency(cents: number | null): string {
-  if (!cents) return '—';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
-}
+const formatCurrency = (cents: number | null) => (cents ? formatMoney(cents) : '—');
 
 function getActionDetails(quoteStatus: string): { icon: typeof Eye; label: string } {
   const invoiceStatuses = ['approved', 'confirmed', 'paid', 'awaiting_payment'];
@@ -739,7 +733,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                     <SortableTableHead label="Status" sortKey="status" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
                     <SortableTableHead label="Payment" sortKey="payment_status" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
                     <SortableTableHead label="Invoice #" sortKey="invoice" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1340px]:table-cell" />
-                    <SortableTableHead label="Total" sortKey="total" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
+                    <SortableTableHead label="Total" sortKey="total" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} align="right" />
                     <SortableTableHead label="Submitted" sortKey="submitted" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1200px]:table-cell" />
                     <TableHead><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
@@ -787,7 +781,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums">
+                      <TableCell className="whitespace-nowrap text-right tabular-nums">
                         {invoice ? (
                           <>
                             <p className="font-medium">{formatCurrency(invoice.total_amount)}</p>

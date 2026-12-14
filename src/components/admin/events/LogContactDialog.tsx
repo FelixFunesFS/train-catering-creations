@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatCurrency } from '@/utils/formatters';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
@@ -84,7 +85,7 @@ export function LogContactDialog({ open, onOpenChange, quoteId, invoiceId, custo
   });
 
   const label = milestone ? getMilestoneLabel(milestone.milestone_type) || milestone.milestone_type : '';
-  const amount = milestone?.amount_cents != null ? `$${(milestone.amount_cents / 100).toFixed(2)}` : '';
+  const amount = milestone?.amount_cents != null ? formatCurrency(milestone.amount_cents) : '';
   const dueText = milestone?.due_date ? format(parseDateFromLocalString(milestone.due_date), 'MMM d, yyyy') : 'due now';
   const dateInvalid = arrange && (!newDue || newDue < todayStr());
 

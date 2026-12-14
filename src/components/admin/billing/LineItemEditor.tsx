@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { formatCurrency } from '@/utils/formatters';
 import { Database } from '@/integrations/supabase/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -213,8 +214,8 @@ export function LineItemEditor({
         {/* Total */}
         <div className="text-right flex-1 sm:flex-none sm:w-20">
           <p className="text-xs text-muted-foreground">Total</p>
-          <p className="font-semibold text-sm">
-            ${(totalCents / 100).toFixed(2)}
+          <p className="font-semibold text-sm tabular-nums">
+            {formatCurrency(totalCents)}
           </p>
         </div>
 

@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { formatCurrency } from '@/utils/formatters';
 import { getMilestoneLabel, calculateMilestoneBalances } from '@/utils/paymentFormatters';
 import { usePagination } from '@/hooks/usePagination';
 import { PaginationControls } from '@/components/admin/PaginationControls';
@@ -15,13 +16,6 @@ import { PaymentRecorder } from './PaymentRecorder';
 import { PaymentHistory } from './PaymentHistory';
 import { ListSearchInput, matchesSearch } from '../ListSearchInput';
 import { DollarSign, Calendar, Users, CreditCard, History, Clock, AlertTriangle } from 'lucide-react';
-
-function formatCurrency(cents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
-}
 
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Draft',

@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { CheckCircle2, Loader2 } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/utils/formatters';
 import { PortalReceipt, receiptSectionTitle } from '@/components/customer/PortalReceipt';
 
 interface PaymentDetails {
@@ -120,13 +120,13 @@ export default function PaymentSuccess() {
               <dt className="text-muted-foreground">Paid today</dt>
               <dd className="flex items-center gap-2 text-lg font-semibold tabular-nums text-foreground">
                 <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
-                {formatCurrency(paymentDetails.amount_total / 100)}
+                {formatCurrency(paymentDetails.amount_total)}
               </dd>
             </div>
             {remainingBalance !== null && remainingBalance > 0 && !isFullyPaid && (
               <div className={row}>
                 <dt className="text-muted-foreground">Remaining balance</dt>
-                <dd className="font-medium tabular-nums text-foreground">{formatCurrency(remainingBalance / 100)}</dd>
+                <dd className="font-medium tabular-nums text-foreground">{formatCurrency(remainingBalance)}</dd>
               </div>
             )}
             {isFullyPaid && (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatCurrency } from '@/utils/formatters';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -133,8 +134,6 @@ export function SendPaymentReminderDialog({
     }
   };
 
-  const formatCurrency = (cents: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

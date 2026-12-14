@@ -10,6 +10,8 @@ interface SortableTableHeadProps {
   currentSortOrder: SortOrder;
   onSort: (key: SortBy) => void;
   className?: string;
+  /** Money columns line up on the right. */
+  align?: 'left' | 'right';
 }
 
 export function SortableTableHead({ 
@@ -18,7 +20,8 @@ export function SortableTableHead({
   currentSortBy, 
   currentSortOrder, 
   onSort, 
-  className 
+  className,
+  align = 'left'
 }: SortableTableHeadProps) {
   const isActive = currentSortBy === sortKey;
   
@@ -31,7 +34,7 @@ export function SortableTableHead({
       )}
       onClick={() => onSort(sortKey)}
     >
-      <div className="flex items-center gap-1">
+      <div className={cn('flex items-center gap-1', align === 'right' && 'justify-end')}>
         <span>{label}</span>
         {isActive ? (
           currentSortOrder === 'asc' ? (
