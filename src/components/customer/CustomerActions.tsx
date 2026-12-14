@@ -21,6 +21,9 @@ interface CustomerActionsProps {
   accessToken?: string;
   /** Invoice number for PDF filename */
   invoiceNumber?: string;
+  /** Lets the page open the change-request dialog itself (email links); the dialog lives only here */
+  changesOpen?: boolean;
+  onChangesOpenChange?: (open: boolean) => void;
 }
 
 /** Standalone PDF Download Button for center panel use */
@@ -116,9 +119,13 @@ export function CustomerActions({
   layout = 'auto',
   accessToken,
   invoiceNumber,
+  changesOpen,
+  onChangesOpenChange,
 }: CustomerActionsProps) {
   const [isApproving, setIsApproving] = useState(false);
-  const [showChangeModal, setShowChangeModal] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const showChangeModal = changesOpen ?? localOpen;
+  const setShowChangeModal = onChangesOpenChange ?? setLocalOpen;
   const { toast } = useToast();
   const autoApproveTriggered = useRef(false);
 
@@ -177,6 +184,17 @@ export function CustomerActions({
     }
   }, [autoApprove, isActionable]);
 
+  const changeModal = (
+    <ChangeRequestModal
+      open={showChangeModal}
+      onOpenChange={setShowChangeModal}
+      invoiceId={invoiceId}
+      customerEmail={customerEmail}
+      accessToken={accessToken}
+      onSuccess={onStatusChange}
+    />
+  );
+
   // Show approved state with optional change request button
   if (isAlreadyApproved) {
     return (
@@ -200,21 +218,13 @@ export function CustomerActions({
             Request Changes
           </Button>
         )}
-        
-        <ChangeRequestModal
-          open={showChangeModal}
-          onOpenChange={setShowChangeModal}
-          invoiceId={invoiceId}
-          customerEmail={customerEmail}
-          accessToken={accessToken}
-          onSuccess={onStatusChange}
-        />
+{changeModal}
       </div>
     );
   }
 
   if (!isActionable) {
-    return null;
+    return changeModal;
   }
 
   const touchBtn = "h-12 min-h-[48px] w-full px-2 sm:px-4 text-sm font-semibold whitespace-nowrap touch-manipulation [&_svg]:shrink-0";
@@ -247,15 +257,7 @@ export function CustomerActions({
           <span className="truncate"><span className="hidden min-[400px]:inline">Request </span>Changes</span>
         </Button>
       </div>
-
-      <ChangeRequestModal
-        open={showChangeModal}
-        onOpenChange={setShowChangeModal}
-        invoiceId={invoiceId}
-        customerEmail={customerEmail}
-        accessToken={accessToken}
-        onSuccess={onStatusChange}
-      />
+{changeModal}
     </>
   );
 }

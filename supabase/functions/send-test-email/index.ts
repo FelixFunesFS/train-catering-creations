@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
 import { generateStandardEmail, EMAIL_CONFIGS, EmailType } from '../_shared/emailTemplates.ts';
+import { requireAdminOrInternal } from '../_shared/security.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -56,6 +57,10 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Only admins or other server functions may call this
+    const denied = await requireAdminOrInternal(req, corsHeaders);
+    if (denied) return denied;
+
     const body: TestEmailRequest = await req.json();
     const { fromEmail, toEmail, emailType, variant } = body;
 

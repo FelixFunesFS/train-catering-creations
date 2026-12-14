@@ -16,7 +16,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useEstimateAccess } from '@/hooks/useEstimateAccess';
 import { EstimateLineItems } from './EstimateLineItems';
 import { CustomerActions, DownloadPdfButton } from './CustomerActions';
-import { ChangeRequestModal } from './ChangeRequestModal';
 import { PaymentCard } from './PaymentCard';
 import { EventOverview } from './EventOverview';
 import { StatusPill, toneFromClasses } from '@/components/admin/events/StatusPill';
@@ -168,6 +167,8 @@ export function CustomerEstimateView() {
     onStatusChange: refetch,
     accessToken: token,
     invoiceNumber: invoice.invoice_number,
+    changesOpen: showChangeModal,
+    onChangesOpenChange: setShowChangeModal,
   };
   const termsLine = (
     <p className="text-xs text-muted-foreground">
@@ -326,18 +327,6 @@ export function CustomerEstimateView() {
           </div>
         </div>
       </div>
-
-      <ChangeRequestModal
-        open={showChangeModal}
-        onOpenChange={setShowChangeModal}
-        invoiceId={invoice.id}
-        customerEmail={quote.email}
-        accessToken={token}
-        onSuccess={() => {
-          refetch();
-          setShowChangeModal(false);
-        }}
-      />
 
       <footer className={`border-t border-border bg-gradient-to-br from-background via-muted/20 to-background text-muted-foreground py-5 ${isActionable ? '' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>
         <div className="mx-auto max-w-6xl px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-center">

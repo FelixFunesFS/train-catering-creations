@@ -284,3 +284,12 @@ export function createUnauthorizedResponse(
     }
   );
 }
+/**
+ * Gate for functions only admins or other server functions may call.
+ * Returns a 401 response to send back, or null when the caller is allowed.
+ */
+export async function requireAdminOrInternal(req: Request, corsHeaders: Record<string, string>): Promise<Response | null> {
+  if (isInternalRequest(req)) return null;
+  const auth = await verifyAdminAuth(req);
+  return auth.isAdmin ? null : createUnauthorizedResponse('Unauthorized', corsHeaders);
+}

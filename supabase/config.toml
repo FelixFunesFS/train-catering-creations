@@ -39,9 +39,6 @@ enable_manual_linking = false
 [functions.send-smtp-email]
 verify_jwt = false
 
-[functions.email-qa-report]
-verify_jwt = false
-
 [functions.approve-estimate]
 verify_jwt = false
 
@@ -68,16 +65,10 @@ verify_jwt = false
 [functions.create-checkout-session]
 verify_jwt = false
 
-[functions.create-payment-link]
-verify_jwt = false
-
 [functions.stripe-webhook]
 verify_jwt = false
 
 [functions.verify-payment]
-verify_jwt = false
-
-[functions.create-stripe-customer]
 verify_jwt = false
 
 [functions.get-payment-failure-reason]
@@ -93,9 +84,6 @@ verify_jwt = false
 [functions.apply-payment-waterfall]
 verify_jwt = false
 
-[functions.process-change-request]
-verify_jwt = false
-
 [functions.send-event-followup]
 verify_jwt = false
 
@@ -105,12 +93,6 @@ verify_jwt = false
 
 # Test & Development
 [functions.send-test-email]
-verify_jwt = false
-
-[functions.send-batch-test-emails]
-verify_jwt = false
-
-[functions.rate-limit-check]
 verify_jwt = false
 
 [functions.track-email-open]

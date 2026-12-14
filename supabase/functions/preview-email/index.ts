@@ -14,6 +14,7 @@ import {
   type StandardEmailConfig,
 } from "../_shared/emailTemplates.ts";
 import { formatDateToString, addDays } from "../_shared/dateHelpers.ts";
+import { requireAdminOrInternal } from '../_shared/security.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -147,6 +148,10 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Only admins or other server functions may call this
+    const denied = await requireAdminOrInternal(req, corsHeaders);
+    if (denied) return denied;
+
     const { emailType, variant = 'customer' } = await req.json();
 
     if (!emailType) {

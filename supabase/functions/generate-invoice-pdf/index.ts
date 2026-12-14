@@ -16,6 +16,7 @@ import { PDFDocument, rgb, StandardFonts } from "https://esm.sh/pdf-lib@1.17.1";
 import fontkit from "https://esm.sh/@pdf-lib/fontkit@1.1.1";
 import { getTermsForPDF } from "../_shared/termsAndConditions.ts";
 import { parseDateString } from "../_shared/dateHelpers.ts";
+import { verifyAdminAuth, isInternalRequest, verifyInvoiceAccess } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,8 +51,14 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    const { invoice_id } = await req.json();
+    const { invoice_id, token } = await req.json();
     if (!invoice_id) throw new Error("invoice_id is required");
+
+    // Admins, other server functions, or the customer holding this estimate's link
+    if (!isInternalRequest(req) && !(await verifyAdminAuth(req)).isAdmin
+      && !(typeof token === "string" && token && await verifyInvoiceAccess(invoice_id, token))) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     logStep("Fetching invoice data", { invoice_id });
 

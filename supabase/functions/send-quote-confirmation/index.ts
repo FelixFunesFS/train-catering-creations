@@ -12,6 +12,7 @@ import {
   EMAIL_CONFIGS,
   BRAND_COLORS
 } from "../_shared/emailTemplates.ts";
+import { requireAdminOrInternal } from '../_shared/security.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -31,6 +32,10 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Only admins or other server functions may call this
+    const denied = await requireAdminOrInternal(req, corsHeaders);
+    if (denied) return denied;
+
     const { quote_id }: QuoteConfirmationRequest = await req.json();
     
     console.log(`Sending confirmation email for quote: ${quote_id}`);
