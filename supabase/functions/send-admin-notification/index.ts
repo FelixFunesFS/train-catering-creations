@@ -5,6 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
 import { buildAdminNotificationEmail } from './buildEmail.ts';
 import { internalHeaders, requireAdminOrInternal } from '../_shared/security.ts';
 import { formatCurrency } from '../_shared/emailTemplates.ts';
+import { eventUrl } from '../_shared/visitorAlerts.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -80,14 +81,15 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Phone alert alongside the email, for admins who switched that kind on (never blocks the email)
     try {
-      const amount = typeof metadata.amount === 'number' ? ` · ${formatCurrency(metadata.amount)}` : '';
-      const who = `${quote?.contact_name || 'Customer'} · ${quote?.event_name || 'Event'}`;
+      const amount = typeof metadata.amount === 'number' ? `: ${formatCurrency(metadata.amount)}` : '';
+      const eventPage = eventUrl(quote?.id);
+      const who = `${quote?.contact_name || 'Customer'} · ${quote?.event_name || 'Event'}${invoice.invoice_number ? ` (${invoice.invoice_number})` : ''}`;
       const push: Record<string, { alertType: 'quote' | 'payment'; title: string; url: string }> = {
-        customer_approval: { alertType: 'quote', title: 'Estimate approved', url: '/admin?view=events' },
+        customer_approval: { alertType: 'quote', title: 'Estimate approved', url: eventPage },
         change_request: { alertType: 'quote', title: 'Change requested', url: '/admin?view=events&panel=changes' },
-        payment_received: { alertType: 'payment', title: 'Payment received', url: '/admin?view=billing' },
+        payment_received: { alertType: 'payment', title: 'Payment received', url: eventPage },
         payment_failed: { alertType: 'payment', title: 'Card declined', url: '/admin?view=billing&filter=declined' },
-        overpayment: { alertType: 'payment', title: 'Overpayment to review', url: '/admin?view=billing' },
+        overpayment: { alertType: 'payment', title: 'Overpayment to review', url: eventPage },
       };
       const p = push[notificationType];
       if (p) {
@@ -95,7 +97,7 @@ const handler = async (req: Request): Promise<Response> => {
           headers: internalHeaders(),
           body: {
             alertType: p.alertType,
-            payload: { title: p.title, body: `${who}${amount}`, tag: `${notificationType}-${invoiceId}`, data: { url: p.url } },
+            payload: { title: `${p.title}${amount}`, body: who, tag: `${notificationType}-${invoiceId}`, data: { url: p.url } },
           },
         });
       }

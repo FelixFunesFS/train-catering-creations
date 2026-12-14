@@ -181,18 +181,18 @@ Deno.serve(async (req) => {
     const isReturning = !!existingVisit;
 
     // A customer opening their estimate link: find whose it is
-    let estimate: { id: string; contactName: string | null; eventName: string | null } | null = null;
+    let estimate: { id: string; quoteId: string | null; contactName: string | null; eventName: string | null } | null = null;
     let estimateRecentlyAnnounced = false;
     if (token && path.startsWith("/estimate")) {
       const { data: inv } = await supabaseClient
         .from("invoices")
-        .select("id, quote_requests!invoices_quote_request_id_fkey(contact_name, event_name)")
+        .select("id, quote_request_id, quote_requests!invoices_quote_request_id_fkey(contact_name, event_name)")
         .eq("customer_access_token", token)
         .maybeSingle();
       if (inv) {
         // deno-lint-ignore no-explicit-any
         const q = (inv as any).quote_requests;
-        estimate = { id: inv.id, contactName: q?.contact_name ?? null, eventName: q?.event_name ?? null };
+        estimate = { id: inv.id, quoteId: inv.quote_request_id ?? null, contactName: q?.contact_name ?? null, eventName: q?.event_name ?? null };
         const { data: recent } = await supabaseClient
           .from("analytics_events")
           .select("id")

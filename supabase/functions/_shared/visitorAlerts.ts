@@ -95,14 +95,51 @@ export function surgeMessage(city: string, count: number): PushMessage {
   };
 }
 
-export function estimateOpenedMessage(e: { contactName: string | null; eventName: string | null; place: string | null; invoiceId: string }): PushMessage {
+/** The admin page for one event; the events list when the event is unknown. */
+export function eventUrl(quoteId: string | null | undefined): string {
+  return quoteId ? `/admin/event/${quoteId}` : "/admin?view=events";
+}
+
+export const ALERT_HOME_URL = "/admin";
+
+/**
+ * Where a tapped alert opens: the screen it is about, or the admin home for an
+ * admin who switched "open the event" off. Anything outside the admin or staff
+ * area also falls back to the home screen.
+ */
+export function alertDestination(url: unknown, openDetails: boolean): string {
+  if (!openDetails) return ALERT_HOME_URL;
+  return typeof url === "string" && /^\/(admin|staff)([/?]|$)/.test(url) ? url : ALERT_HOME_URL;
+}
+
+/** "2027-05-22" as "May 22", read as a calendar date with no timezone shift. */
+export function shortEventDate(date: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date ?? "");
+  if (!m) return "";
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m[2]) - 1];
+  return month ? `${month} ${Number(m[3])}` : "";
+}
+
+/** A new request, readable in full on the lock screen. */
+export function quoteRequestMessage(q: { id: string; contactName: string; eventName: string | null; guestCount: number | null; eventDate: string | null; location: string | null }): PushMessage {
+  const guests = q.guestCount ? `: ${q.guestCount} guests` : "";
+  const parts = [q.contactName, q.eventName, shortEventDate(q.eventDate), q.location].filter(Boolean);
+  return {
+    title: `New catering request${guests}`,
+    body: parts.join(" · "),
+    tag: `quote-${q.id}`,
+    url: eventUrl(q.id),
+  };
+}
+
+export function estimateOpenedMessage(e: { contactName: string | null; eventName: string | null; place: string | null; invoiceId: string; quoteId?: string | null }): PushMessage {
   const who = e.contactName || "A customer";
   const what = e.eventName ? `the estimate for ${e.eventName}` : "their estimate";
   return {
     title: "Estimate opened",
     body: `${who} is looking at ${what}${e.place ? ` (near ${e.place})` : ""}`,
     tag: `estimate-${e.invoiceId}`,
-    url: "/admin?view=events",
+    url: eventUrl(e.quoteId),
   };
 }
 

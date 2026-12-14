@@ -1,0 +1,1 @@
+ALTER TABLE public.admin_notification_preferences ADD COLUMN IF NOT EXISTS open_alert_details boolean NOT NULL DEFAULT true;

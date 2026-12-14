@@ -19,6 +19,7 @@ interface NotificationPreferences {
   estimate_view_alerts: boolean;
   quote_alerts: boolean;
   payment_alerts: boolean;
+  open_alert_details: boolean;
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
 }
@@ -43,12 +44,14 @@ export function NotificationPreferencesPanel() {
     estimate_view_alerts: true,
     quote_alerts: true,
     payment_alerts: true,
+    open_alert_details: true,
     quiet_hours_start: null,
     quiet_hours_end: null,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [savedAt, setSavedAt] = useState(0);
+  const [isSendingSample, setIsSendingSample] = useState(false);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(false);
 
   // Load preferences
@@ -75,6 +78,7 @@ export function NotificationPreferencesPanel() {
             estimate_view_alerts: data.estimate_view_alerts,
             quote_alerts: data.quote_alerts,
             payment_alerts: data.payment_alerts,
+            open_alert_details: data.open_alert_details ?? true,
             quiet_hours_start: data.quiet_hours_start,
             quiet_hours_end: data.quiet_hours_end,
           });
@@ -128,6 +132,32 @@ export function NotificationPreferencesPanel() {
   const handleToggle = (key: keyof NotificationPreferences, value: boolean) => {
     setPreferences(prev => ({ ...prev, [key]: value }));
     savePreferences({ [key]: value });
+  };
+
+  const sendSample = async () => {
+    if (!user) return;
+    setIsSendingSample(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('send-push-notification', {
+        body: {
+          userId: user.id,
+          payload: {
+            title: 'New catering request: 85 guests',
+            body: 'Sample · Alyssa Carter · Graduation · May 22 · Summerville',
+            tag: 'sample-alert',
+            data: { url: '/admin?view=settings' },
+          },
+        },
+      });
+      if (error) throw error;
+      if (data?.sent > 0) toast.success('Sample sent. Check your lock screen.');
+      else toast.error('No device accepted the sample. Turn notifications off and on again here.');
+    } catch (error) {
+      console.error('Error sending sample alert:', error);
+      toast.error('The sample could not be sent');
+    } finally {
+      setIsSendingSample(false);
+    }
   };
 
   const handlePushToggle = async () => {
@@ -337,6 +367,41 @@ export function NotificationPreferencesPanel() {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* What a tap does */}
+            <div className="space-y-4 pt-4 border-t">
+              <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                When you tap an alert
+              </h4>
+              <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="open-alert-details" className="flex flex-col gap-1">
+                  <span>Open the event it is about</span>
+                  <span className="text-sm text-muted-foreground font-normal">
+                    On: a tap goes straight to that customer's event. Off: a tap opens the admin home screen. Either way the alert itself shows the full details, so you never have to tap.
+                  </span>
+                </Label>
+                <Switch
+                  id="open-alert-details"
+                  checked={preferences.open_alert_details}
+                  onCheckedChange={(checked) => handleToggle('open_alert_details', checked)}
+                  disabled={isSaving}
+                />
+              </div>
+            </div>
+
+            {/* See one on this phone */}
+            <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-medium">See what an alert looks like</p>
+                <p className="text-sm text-muted-foreground">
+                  Sends a made-up new request to your devices only, so you can read it on the lock screen.
+                </p>
+              </div>
+              <Button variant="outline" onClick={sendSample} disabled={isSendingSample} className="min-h-11 shrink-0">
+                {isSendingSample ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Bell className="mr-2 h-4 w-4" />}
+                Send a sample alert
+              </Button>
             </div>
 
             {/* Quiet Hours */}

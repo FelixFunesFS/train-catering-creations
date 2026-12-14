@@ -10,6 +10,7 @@ import {
   formatServiceType,
 } from "../_shared/emailTemplates.ts";
 import { escapeHtml, createErrorResponse, internalHeaders, requireAdminOrInternal } from "../_shared/security.ts";
+import { quoteRequestMessage } from "../_shared/visitorAlerts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -253,16 +254,15 @@ ${safeSpecialRequests ? `
 
     // Phone alert for admins who switched on quote alerts (never blocks the submission)
     try {
+      const message = quoteRequestMessage({
+        id: quote.id, contactName: quote.contact_name, eventName: quote.event_name,
+        guestCount: quote.guest_count, eventDate: quote.event_date, location: quote.location,
+      });
       await supabase.functions.invoke('send-push-notification', {
-        headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+        headers: internalHeaders(),
         body: {
           alertType: 'quote',
-          payload: {
-            title: 'New quote request',
-            body: `${quote.contact_name} · ${quote.event_name} · ${quote.guest_count} guests`,
-            tag: `quote-${quote.id}`,
-            data: { url: '/admin?view=events' },
-          },
+          payload: { title: message.title, body: message.body, tag: message.tag, data: { url: message.url } },
         },
       });
     } catch (error) {

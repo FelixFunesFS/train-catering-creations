@@ -1,7 +1,7 @@
 // @ts-ignore - bun test runner types are not part of the app tsconfig
 import { describe, expect, it } from 'bun:test';
 import {
-  describeBuzz, estimateOpenedMessage, inQuietHours, isAutomatedVisit, isCustomerOrTeamPath,
+  alertDestination, describeBuzz, estimateOpenedMessage, quoteRequestMessage, inQuietHours, isAutomatedVisit, isCustomerOrTeamPath,
   isNearby, isSurgeStep, surgeMessage, visitMessage,
 } from '../../supabase/functions/_shared/visitorAlerts';
 import {
@@ -67,6 +67,27 @@ describe('alert wording', () => {
   });
   it('counts a busy spell', () => {
     expect(surgeMessage('Summerville', 10).body).toBe('10 visitors from around Summerville in the last 2 hours');
+  });
+});
+
+describe('what a tapped alert opens', () => {
+  it('opens the event the alert is about', () => {
+    expect(estimateOpenedMessage({ contactName: 'Felix Ramos', eventName: 'Reunion', place: null, invoiceId: 'i1', quoteId: 'q1' }).url).toBe('/admin/event/q1');
+    expect(alertDestination('/admin/event/q1', true)).toBe('/admin/event/q1');
+  });
+  it('opens the admin home when the admin switched it off', () => {
+    expect(alertDestination('/admin/event/q1', false)).toBe('/admin');
+  });
+  it('never leaves the admin or staff area', () => {
+    expect(alertDestination('https://example.com/admin', true)).toBe('/admin');
+    expect(alertDestination('/administrator', true)).toBe('/admin');
+    expect(alertDestination(undefined, true)).toBe('/admin');
+  });
+  it('puts a new request in full on the lock screen', () => {
+    const m = quoteRequestMessage({ id: 'q9', contactName: 'Alyssa Cortellino', eventName: 'Graduation', guestCount: 85, eventDate: '2027-05-22', location: 'Summerville' });
+    expect(m.title).toBe('New catering request: 85 guests');
+    expect(m.body).toBe('Alyssa Cortellino · Graduation · May 22 · Summerville');
+    expect(m.url).toBe('/admin/event/q9');
   });
 });
 

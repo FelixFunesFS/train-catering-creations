@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdminOrInternal } from '../_shared/security.ts';
 import { encryptPushPayload } from '../_shared/webPush.ts';
 import { cleanKey, oneCharacterShortCandidates, parseVapidPrivateKey } from '../_shared/vapidKey.ts';
-import { inQuietHours } from '../_shared/visitorAlerts.ts';
+import { alertDestination, inQuietHours } from '../_shared/visitorAlerts.ts';
 
 // Which switch in an admin's notification settings covers each kind of alert
 const ALERT_COLUMNS: Record<string, string> = {
@@ -377,12 +377,19 @@ Deno.serve(async (req) => {
 
     console.log(`[Push] Sending to ${subscriptions.length} subscription(s)`);
 
+    // Admins who switched "open the event" off get the admin home screen on tap
+    const { data: tapPrefs } = await supabaseClient
+      .from("admin_notification_preferences")
+      .select("user_id, open_alert_details")
+      .in("user_id", targetUserIds);
+    const opensHome = new Set((tapPrefs || []).filter((p) => p.open_alert_details === false).map((p) => p.user_id));
+
     // Send push to all subscriptions
     const results = await Promise.all(
       subscriptions.map(async (sub) => {
         const result = await sendPush(
           { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-          payload,
+          { ...payload, data: { ...(payload?.data ?? {}), url: alertDestination(payload?.data?.url, !opensHome.has(sub.user_id)) } },
           VAPID_PUBLIC_KEY,
           VAPID_PRIVATE_KEY,
           VAPID_SUBJECT

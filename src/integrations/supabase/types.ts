@@ -78,6 +78,7 @@ export type Database = {
           created_at: string
           estimate_view_alerts: boolean
           id: string
+          open_alert_details: boolean
           payment_alerts: boolean
           quiet_hours_end: string | null
           quiet_hours_start: string | null
@@ -92,6 +93,7 @@ export type Database = {
           created_at?: string
           estimate_view_alerts?: boolean
           id?: string
+          open_alert_details?: boolean
           payment_alerts?: boolean
           quiet_hours_end?: string | null
           quiet_hours_start?: string | null
@@ -105,6 +107,7 @@ export type Database = {
           created_at?: string
           estimate_view_alerts?: boolean
           id?: string
+          open_alert_details?: boolean
           payment_alerts?: boolean
           quiet_hours_end?: string | null
           quiet_hours_start?: string | null
