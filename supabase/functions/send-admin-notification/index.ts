@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
 import { buildAdminNotificationEmail } from './buildEmail.ts';
+import { internalHeaders } from '../_shared/security.ts';
 import { formatCurrency } from '../_shared/emailTemplates.ts';
 
 const corsHeaders = {
@@ -89,6 +90,7 @@ const handler = async (req: Request): Promise<Response> => {
       const p = push[notificationType];
       if (p) {
         await supabase.functions.invoke('send-push-notification', {
+          headers: internalHeaders(),
           body: {
             alertType: p.alertType,
             payload: { title: p.title, body: `${who}${amount}`, tag: `${notificationType}-${invoiceId}`, data: { url: p.url } },

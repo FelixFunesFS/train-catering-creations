@@ -9,7 +9,7 @@ import {
   type ContentBlock,
   formatServiceType,
 } from "../_shared/emailTemplates.ts";
-import { escapeHtml, createErrorResponse } from "../_shared/security.ts";
+import { escapeHtml, createErrorResponse, internalHeaders } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -227,7 +227,7 @@ ${safeSpecialRequests ? `
     try {
       console.log('Sending admin notification email...');
       const { error: adminEmailError } = await supabase.functions.invoke('send-smtp-email', {
-        headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+        headers: internalHeaders(),
         body: {
           to: 'soultrainseatery@gmail.com',
           subject: `[NEW QUOTE] ${quote.contact_name} - ${quote.event_name}`,

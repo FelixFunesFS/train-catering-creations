@@ -1137,3 +1137,12 @@ html body.admin-flat[data-scroll-locked] {
   /* Solid page colour behind the footer's see-through gradient. */
   background-color: hsl(var(--background));
 }
+
+/* Pop-up messages sit at the top, clear of the phone's bottom bar and the notch;
+   on admin, staff and customer pages they drop below the pinned top bar. */
+[data-sonner-toaster][data-y-position="top"] {
+  top: calc(env(safe-area-inset-top) + 16px) !important;
+}
+body.admin-flat [data-sonner-toaster][data-y-position="top"] {
+  top: calc(env(safe-area-inset-top) + 4.5rem) !important;
+}

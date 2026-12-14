@@ -48,6 +48,7 @@ export function NotificationPreferencesPanel() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(false);
 
   // Load preferences
@@ -115,7 +116,7 @@ export function NotificationPreferencesPanel() {
       if (error) throw error;
 
       setPreferences(updatedPrefs);
-      toast.success('Preferences saved');
+      setSavedAt(Date.now());
     } catch (error) {
       console.error('Error saving preferences:', error);
       toast.error('Failed to save preferences');
@@ -161,8 +162,15 @@ export function NotificationPreferencesPanel() {
               Push Notifications
             </CardTitle>
             <CardDescription>
-              Choose which alerts reach this device. Each admin sets their own.
+              Choose which alerts reach this device. Each admin sets their own. Changes save as you make them.
             </CardDescription>
+            <p role="status" aria-live="polite" className="mt-1 flex h-5 items-center gap-1 text-xs text-muted-foreground">
+              {isSaving ? (
+                <><Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" /> Saving</>
+              ) : savedAt ? (
+                <><Check className="h-3 w-3 text-emerald-600" /> Saved</>
+              ) : null}
+            </p>
           </div>
           {isSubscribed && (
             <Badge variant="default" className="bg-primary">

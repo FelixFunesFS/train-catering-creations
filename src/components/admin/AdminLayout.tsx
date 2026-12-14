@@ -23,7 +23,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       <header className="print:hidden sticky top-0 z-50 border-b bg-background pt-[env(safe-area-inset-top)]">
         <div className="container mx-auto flex h-16 flex-col justify-center px-4">
           <div className="flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-2.5">
+            <Link to={isStaffPage ? '/staff' : '/admin'} aria-label={isStaffPage ? 'Staff home' : 'Admin home'} className="flex items-center gap-2.5">
               <img 
                 src="/lovable-uploads/e9a7fbdd-021d-4e32-9cdf-9a1f20d396e9.png" 
                 alt="Soul Train's Eatery" 

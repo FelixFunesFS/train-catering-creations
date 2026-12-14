@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3.23.8";
+import { internalHeaders } from "../_shared/security.ts";
 import {
   ESTIMATE_ALERT_COOLDOWN_MINUTES, SURGE_WINDOW_MINUTES, estimateOpenedMessage, isAutomatedVisit,
   isCustomerOrTeamPath, isNearby, isSurgeStep, surgeMessage, visitMessage, type PushMessage,
@@ -271,6 +272,7 @@ Deno.serve(async (req) => {
     const notified: string[] = [];
     for (const { alertType, message } of alerts) {
       const { error: pushError } = await supabaseClient.functions.invoke("send-push-notification", {
+        headers: internalHeaders(),
         body: {
           alertType,
           payload: {

@@ -57,46 +57,12 @@ function uint8ArrayToBase64Url(uint8Array: Uint8Array): string {
     .replace(/=+$/, '');
 }
 
-// Convert raw 32-byte ECDSA private key to PKCS8 format for Web Crypto
-function rawPrivateKeyToPkcs8(rawKey: Uint8Array): Uint8Array {
-  // PKCS8 header for P-256 EC private key
-  const pkcs8Header = new Uint8Array([
-    0x30, 0x81, 0x87, // SEQUENCE, length 135
-    0x02, 0x01, 0x00, // INTEGER 0 (version)
-    0x30, 0x13,       // SEQUENCE, length 19
-    0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, // OID 1.2.840.10045.2.1 (ecPublicKey)
-    0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, // OID 1.2.840.10045.3.1.7 (P-256)
-    0x04, 0x6d,       // OCTET STRING, length 109
-    0x30, 0x6b,       // SEQUENCE, length 107
-    0x02, 0x01, 0x01, // INTEGER 1 (version)
-    0x04, 0x20        // OCTET STRING, length 32 (private key follows)
-  ]);
-  
-  // For a minimal PKCS8, we just need the header + raw private key
-  // This simpler format works with Web Crypto
-  const simpleHeader = new Uint8Array([
-    0x30, 0x41,       // SEQUENCE, length 65
-    0x02, 0x01, 0x00, // INTEGER 0 (version)
-    0x30, 0x13,       // SEQUENCE, length 19
-    0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, // OID ecPublicKey
-    0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, // OID P-256
-    0x04, 0x27,       // OCTET STRING, length 39
-    0x30, 0x25,       // SEQUENCE, length 37
-    0x02, 0x01, 0x01, // INTEGER 1
-    0x04, 0x20        // OCTET STRING, length 32
-  ]);
-  
-  const result = new Uint8Array(simpleHeader.length + rawKey.length);
-  result.set(simpleHeader);
-  result.set(rawKey, simpleHeader.length);
-  return result;
-}
-
 // Sign JWT using ECDSA P-256
 async function signVapidJwt(
   audience: string,
   subject: string,
-  privateKeyBase64: string
+  privateKeyBase64: string,
+  publicKeyBase64: string
 ): Promise<string> {
   const header = { typ: "JWT", alg: "ES256" };
   const now = Math.floor(Date.now() / 1000);
@@ -115,20 +81,7 @@ async function signVapidJwt(
 
   const signatureInput = `${headerB64}.${payloadB64}`;
 
-  // Convert the base64url private key to raw bytes
-  const rawKey = base64UrlToUint8Array(privateKeyBase64);
-  
-  // Create PKCS8 formatted key
-  const pkcs8Key = rawPrivateKeyToPkcs8(rawKey);
-
-  // Import the private key for ECDSA signing
-  const cryptoKey = await crypto.subtle.importKey(
-    "pkcs8",
-    pkcs8Key.buffer.slice(pkcs8Key.byteOffset, pkcs8Key.byteOffset + pkcs8Key.byteLength) as ArrayBuffer,
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"]
-  );
+  const cryptoKey = await importVapidPrivateKey(privateKeyBase64, publicKeyBase64);
 
   // Sign the JWT
   const signatureArrayBuffer = await crypto.subtle.sign(
@@ -211,6 +164,39 @@ function derToRaw(der: Uint8Array): Uint8Array {
   return raw;
 }
 
+// Secrets are pasted by hand, so tolerate stray quotes, spaces and line breaks
+function cleanKey(value: string): string {
+  return value.replace(/-----[A-Z ]+-----/g, "").replace(/["'\s]/g, "");
+}
+
+/** "mailto: <a@b.com" and similar become "mailto:a@b.com"; push services refuse a malformed contact. */
+function cleanSubject(value: string): string {
+  const v = value.trim();
+  if (/^https:\/\//i.test(v)) return v;
+  const email = v.match(/[^\s<>:"']+@[^\s<>:"']+/);
+  return email ? `mailto:${email[0]}` : "mailto:soultrainseatery@gmail.com";
+}
+
+/**
+ * The VAPID private key as a signing key. The usual form is the bare 32-byte number;
+ * that is paired with the public key's two halves. A longer value is a complete PKCS#8 key.
+ */
+async function importVapidPrivateKey(privateKey: string, publicKey: string): Promise<CryptoKey> {
+  const algorithm = { name: "ECDSA", namedCurve: "P-256" };
+  const d = base64UrlToUint8Array(cleanKey(privateKey));
+  if (d.length === 32) {
+    const pub = base64UrlToUint8Array(cleanKey(publicKey));
+    if (pub.length !== 65 || pub[0] !== 4) throw new Error("VAPID public key is not a 65-byte P-256 point");
+    return crypto.subtle.importKey("jwk", {
+      kty: "EC", crv: "P-256",
+      d: uint8ArrayToBase64Url(d),
+      x: uint8ArrayToBase64Url(pub.slice(1, 33)),
+      y: uint8ArrayToBase64Url(pub.slice(33, 65)),
+    }, algorithm, false, ["sign"]);
+  }
+  return crypto.subtle.importKey("pkcs8", d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) as ArrayBuffer, algorithm, false, ["sign"]);
+}
+
 // Send an encrypted push message (RFC 8291) signed with the VAPID key
 async function sendPush(
   subscription: PushSubscription,
@@ -224,7 +210,7 @@ async function sendPush(
     const audience = `${url.protocol}//${url.host}`;
 
     // Generate properly signed VAPID JWT
-    const jwt = await signVapidJwt(audience, vapidSubject, vapidPrivateKey);
+    const jwt = await signVapidJwt(audience, vapidSubject, vapidPrivateKey, vapidPublicKey);
 
     console.log(`[Push] Sending to ${subscription.endpoint.substring(0, 50)}...`);
 
@@ -239,7 +225,7 @@ async function sendPush(
       headers: {
         "Content-Type": "application/octet-stream",
         "Content-Encoding": "aes128gcm",
-        "Authorization": `vapid t=${jwt}, k=${vapidPublicKey}`,
+        "Authorization": `vapid t=${jwt}, k=${cleanKey(vapidPublicKey)}`,
         "TTL": "86400",
         "Urgency": "normal",
       },
@@ -286,7 +272,7 @@ Deno.serve(async (req) => {
 
     const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
     const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
-    const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:soultrainseatery@gmail.com";
+    const VAPID_SUBJECT = cleanSubject(Deno.env.get("VAPID_SUBJECT") || "");
 
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
       console.error("VAPID keys not configured");

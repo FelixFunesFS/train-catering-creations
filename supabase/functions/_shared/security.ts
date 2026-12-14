@@ -76,14 +76,19 @@ export async function verifyAdminAuth(req: Request): Promise<{
  * @returns True if request is from internal source
  */
 export function isInternalRequest(req: Request): boolean {
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader) return false;
-
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!serviceRoleKey) return false;
 
-  // Check if using service role key (internal edge function calls)
-  return authHeader === `Bearer ${serviceRoleKey}`;
+  // Internal calls carry the service role key, as the bearer token or as the apikey header
+  const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const apiKey = (req.headers.get('apikey') || '').trim();
+  return bearer === serviceRoleKey || apiKey === serviceRoleKey;
+}
+
+/** Headers one edge function sends when it calls another, so the callee's gate recognises it. */
+export function internalHeaders(): Record<string, string> {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  return { Authorization: `Bearer ${key}`, apikey: key };
 }
 
 /**
@@ -291,5 +296,13 @@ export function createUnauthorizedResponse(
 export async function requireAdminOrInternal(req: Request, corsHeaders: Record<string, string>): Promise<Response | null> {
   if (isInternalRequest(req)) return null;
   const auth = await verifyAdminAuth(req);
-  return auth.isAdmin ? null : createUnauthorizedResponse('Unauthorized', corsHeaders);
+  if (auth.isAdmin) return null;
+  // Lengths only, never the values: enough to tell a missing header from a different key
+  console.warn('[security] caller refused', {
+    bearerLength: (req.headers.get('authorization') || '').length,
+    apiKeyLength: (req.headers.get('apikey') || '').length,
+    serviceKeyLength: (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '').length,
+    reason: auth.error,
+  });
+  return createUnauthorizedResponse('Unauthorized', corsHeaders);
 }
