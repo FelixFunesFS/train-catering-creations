@@ -34,8 +34,8 @@ export const SplitHero = () => {
   } = useHeroVisibility();
   const heroSentinelRef = useRef<HTMLDivElement>(null);
 
-  // Preload LCP image with correct hashed URL for faster paint
-  usePreloadImage("/lovable-uploads/hero-chef-serving.png");
+  // Preload the picture this screen opens on: the chef on phones, the first slide from 768px
+  usePreloadImage(typeof window !== "undefined" && window.innerWidth < 768 ? "/lovable-uploads/hero-chef-serving.webp" : heroAppetizers);
 
   const {
     ref: visualRef,
@@ -72,7 +72,7 @@ export const SplitHero = () => {
     };
   }, [setIsHeroVisible]);
   const heroImages: HeroImage[] = [{
-    src: "/lovable-uploads/hero-chef-serving.png",
+    src: "/lovable-uploads/hero-chef-serving.webp",
     alt: "Chef Train serving a beautiful spread of Southern cuisine at a catering event",
     title: "Elevated Southern Cuisine",
     subtitle: "Charleston's Premier Caterer",
@@ -208,7 +208,7 @@ export const SplitHero = () => {
     if (img.src === heroSpread) {
       return isMobileView ? "object-cover object-[40%_center]" : "object-cover object-left-center";
     }
-    if (img.src === "/lovable-uploads/hero-chef-serving.png") {
+    if (img.src === "/lovable-uploads/hero-chef-serving.webp") {
       return "object-contain object-center relative z-10";
     }
     // Last image (event space) — left-align on mobile
