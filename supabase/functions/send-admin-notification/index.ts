@@ -181,7 +181,7 @@ function buildAdminNotificationEmail(
         { type: 'service_addons' },
       ];
 
-      ctaButton = { text: 'Review Change Request', href: `${siteUrl}/admin?view=events`, variant: 'primary' };
+      ctaButton = { text: 'Review Change Request', href: `${siteUrl}/admin?view=events&panel=changes`, variant: 'primary' };
       break;
 
     case 'payment_received':
@@ -231,7 +231,7 @@ function buildAdminNotificationEmail(
       break;
 
     case 'overpayment': {
-      const fmt = (c: number) => `$${((c || 0) / 100).toFixed(2)}`;
+      const fmt = (c: number) => formatCurrency(c || 0);
       subject = `[OVERPAYMENT] ${eventName}`;
       preheaderText = `${contactName} paid ${fmt(metadata.overBy)} more than the invoice total`;
       heroConfig = { badge: 'OVERPAYMENT', title: 'Customer Overpaid', subtitle: 'A refund or balance adjustment is needed', variant: 'crimson' };

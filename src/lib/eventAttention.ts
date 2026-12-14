@@ -96,3 +96,15 @@ export function classifyAttention<Q extends AttentionQuote, I extends AttentionI
 
   return { submissions, overdue, awaiting, overdueCents };
 }
+
+export interface AttentionChangeRequest {
+  workflow_status: string;
+  invoice_id: string | null;
+}
+
+/** A customer's change request needs attention until it is answered; returns the ones waiting and the invoices they belong to. */
+export function pendingChangeRequests<R extends AttentionChangeRequest>(requests: R[]) {
+  const pending = requests.filter((r) => r.workflow_status === 'pending');
+  const invoiceIds = new Set(pending.map((r) => r.invoice_id).filter((id): id is string => !!id));
+  return { pending, invoiceIds };
+}

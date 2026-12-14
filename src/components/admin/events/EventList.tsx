@@ -31,12 +31,14 @@ import { MobileFilterSheet } from './MobileFilterSheet';
 import { Plus } from 'lucide-react';
 import { AdminApproveButton } from './AdminApproveButton';
 import { LogContactDialog } from './LogContactDialog';
-import { StickyNote, Inbox } from 'lucide-react';
+import { StickyNote, Inbox, FilePenLine } from 'lucide-react';
 import { AttentionBar, AttentionPanel, type AttentionKey } from './AttentionBar';
 import { SubmissionsPanel } from './SubmissionsPanel';
+import { ChangeRequestsPanel } from './ChangeRequestsPanel';
+import { useChangeRequests } from '@/hooks/useChangeRequests';
 import { EventRowMenu, type RowAction } from './EventRowMenu';
 import { StatusPill, statusTone, toneFromClasses, type Tone } from './StatusPill';
-import { classifyAttention, owesMoney } from '@/lib/eventAttention';
+import { classifyAttention, owesMoney, pendingChangeRequests } from '@/lib/eventAttention';
 import { getProposalStatus, isPreApproval } from '@/utils/proposalStatus';
 import { formatCurrency as formatMoney, formatDateTimeShortET } from '@/utils/formatters';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
@@ -264,15 +266,27 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
     () => classifyAttention(allQuotes || [], invoiceByQuote, snapshots),
     [allQuotes, invoiceByQuote, snapshots],
   );
+  // Customer change requests: counted until answered, and flagged on the event they belong to.
+  const { data: changeRequests } = useChangeRequests();
+  const changes = useMemo(() => pendingChangeRequests(changeRequests || []), [changeRequests]);
+  const eventForInvoice = useCallback((invoiceId: string | null) => {
+    if (!invoiceId) return undefined;
+    const quote = (allQuotes || []).find(q => invoiceByQuote.get(q.id)?.id === invoiceId);
+    return quote ? { id: quote.id, label: `${quote.contact_name} · ${quote.event_name}` } : undefined;
+  }, [allQuotes, invoiceByQuote]);
   const counts: Record<AttentionKey, number> = {
     submissions: attention.submissions.length,
+    changes: changes.pending.length,
     awaiting: attention.awaiting.length,
     overdue: attention.overdue.length,
   };
 
-  const [panel, setPanel] = useState<AttentionKey | null>(null);
+  // The change-request email links here with ?panel=changes so the list is already open.
+  const [panel, setPanel] = useState<AttentionKey | null>(() =>
+    new URLSearchParams(window.location.search).get('panel') === 'changes' ? 'changes' : null);
   const togglePanel = useCallback((key: AttentionKey) => setPanel(p => (p === key ? null : key)), []);
-  const openPanel = panel && counts[panel] > 0 ? panel : null;
+  const hasChangeHistory = !!changeRequests?.length;
+  const openPanel = panel && (counts[panel] > 0 || (panel === 'changes' && hasChangeHistory)) ? panel : null;
   // Open the list when a new submission arrives while this screen is open.
   const prevSubmissions = useRef<number | null>(null);
   useEffect(() => {
@@ -411,6 +425,8 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
           items={[
             { key: 'submissions', label: 'New submissions', count: counts.submissions, icon: Inbox, tone: 'neutral',
               detail: attention.submissions[0] ? `Latest: ${attention.submissions[0].contact_name}` : 'All caught up' },
+            { key: 'changes', label: 'Change requests', count: counts.changes, icon: FilePenLine, tone: 'warning', openable: hasChangeHistory,
+              detail: counts.changes ? 'Waiting for your answer' : hasChangeHistory ? 'All answered' : 'None waiting' },
             { key: 'awaiting', label: 'Awaiting deposit', count: counts.awaiting, icon: CreditCard, tone: 'warning',
               detail: counts.awaiting ? 'First payment date has passed' : 'None waiting' },
             { key: 'overdue', label: 'Past due', count: counts.overdue, icon: DollarSign, tone: 'danger',
@@ -420,6 +436,11 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
         {openPanel === 'submissions' && (
           <AttentionPanel title="New submissions" description="Quote requests waiting for review. Open one to build the estimate." onClose={() => setPanel(null)}>
             <SubmissionsPanel submissions={attention.submissions} />
+          </AttentionPanel>
+        )}
+        {openPanel === 'changes' && (
+          <AttentionPanel title="Change requests" description="Changes customers asked for from their estimate link. Review each one, then approve or decline with a reply." onClose={() => setPanel(null)}>
+            <ChangeRequestsPanel eventFor={eventForInvoice} onOpenEvent={(id) => navigate(`/admin/event/${id}`)} />
           </AttentionPanel>
         )}
         {openPanel === 'awaiting' && (
@@ -694,6 +715,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                         {invoice ? (
                           <>
                             <StatusPill tone={invoiceStatus(event).tone}>{invoiceStatus(event).label}</StatusPill>
+                            {changes.invoiceIds.has(invoice.id) && <StatusPill tone="warn">Change requested</StatusPill>}
                             {(() => {
                               const pay = paymentPill(event, false);
                               return pay && <StatusPill tone={pay.tone}>{/^overdue$/i.test(pay.label) ? 'Payment Overdue' : pay.label}</StatusPill>;
@@ -770,6 +792,9 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       </TableCell>
                       <TableCell>
                         <StatusPill tone={statusTone(event.workflow_status)}>{formatStatus(event.workflow_status)}</StatusPill>
+                        {invoice && changes.invoiceIds.has(invoice.id) && (
+                          <StatusPill tone="warn" className="mt-1 flex w-fit" title="The customer asked for a change. Open Change requests at the top to answer.">Change requested</StatusPill>
+                        )}
                       </TableCell>
                       <TableCell>
                         {pay ? <StatusPill tone={pay.tone} title={pay.title}>{pay.label}</StatusPill> : <span className="text-muted-foreground">—</span>}

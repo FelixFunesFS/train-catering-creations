@@ -1238,28 +1238,6 @@ export function generateStatusBadge(
 `;
 }
 
-export function generatePaymentConfirmationEmail(quote: any, amount: number, isFullPayment: boolean): string {
-  return `
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;border-collapse:collapse;">
-<tr><td>${generateEmailHeader()}</td></tr>
-<tr>
-<td style="padding:30px;">
-<h2 style="color:${BRAND_COLORS.crimson};margin:0 0 16px 0;">💰 Payment Received!</h2>
-<p style="font-size:16px;margin:0 0 20px 0;">We've received your ${isFullPayment ? 'full' : 'deposit'} payment of <strong>$${(amount / 100).toFixed(2)}</strong>.</p>
-${isFullPayment ? `
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND_COLORS.gold}20;border-radius:8px;margin:20px 0;border-collapse:collapse;">
-<tr><td style="padding:20px;"><h3 style="color:${BRAND_COLORS.crimson};margin:0;">✅ Your Event is Confirmed!</h3></td></tr>
-</table>
-` : ''}
-${generateEventDetailsCard(quote)}
-<p style="margin-top:30px;">We're looking forward to making your event special!</p>
-</td>
-</tr>
-<tr><td>${generateFooter()}</td></tr>
-</table>
-`;
-}
-
 // Default catering agreement terms
 const DEFAULT_CATERING_TERMS = {
   agreement_title: "Catering Services Agreement",

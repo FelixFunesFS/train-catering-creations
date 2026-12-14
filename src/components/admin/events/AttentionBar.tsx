@@ -3,7 +3,7 @@ import { ChevronDown, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
-export type AttentionKey = 'submissions' | 'awaiting' | 'overdue';
+export type AttentionKey = 'submissions' | 'changes' | 'awaiting' | 'overdue';
 
 export interface AttentionItem {
   key: AttentionKey;
@@ -12,6 +12,8 @@ export interface AttentionItem {
   detail: string;
   icon: LucideIcon;
   tone: 'neutral' | 'warning' | 'danger';
+  /** Opens its list even at a count of zero (for example, to read answered requests). */
+  openable?: boolean;
 }
 
 const toneText: Record<AttentionItem['tone'], string> = {
@@ -29,22 +31,23 @@ interface AttentionBarProps {
 /** One compact row of what needs attention; each count opens its list below. */
 export function AttentionBar({ items, active, onToggle }: AttentionBarProps) {
   return (
-    <div role="group" aria-label="Needs attention" className="grid grid-cols-3 divide-x overflow-hidden rounded-lg border bg-card">
+    <div role="group" aria-label="Needs attention" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
       {items.map((item) => {
         const hasItems = item.count > 0;
-        const open = hasItems && active === item.key;
+        const canOpen = hasItems || !!item.openable;
+        const open = canOpen && active === item.key;
         return (
           <button
             key={item.key}
             type="button"
-            disabled={!hasItems}
+            disabled={!canOpen}
             aria-expanded={open}
             aria-controls={open ? 'attention-panel' : undefined}
             onClick={() => onToggle(item.key)}
             className={cn(
-              'flex min-h-[60px] min-w-0 items-center gap-3 px-3 py-2.5 text-left transition-colors sm:px-4',
+              'flex min-h-[60px] min-w-0 items-center gap-3 bg-card px-3 py-2.5 text-left transition-colors sm:px-4',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-              hasItems ? 'hover:bg-muted/60 active:bg-muted' : 'cursor-default',
+              canOpen ? 'hover:bg-muted active:bg-muted' : 'cursor-default',
               open && 'bg-muted',
             )}
           >
@@ -63,7 +66,7 @@ export function AttentionBar({ items, active, onToggle }: AttentionBarProps) {
               </span>
               <span className="mt-1 hidden truncate text-xs text-muted-foreground md:block">{item.detail}</span>
             </span>
-            {hasItems && (
+            {canOpen && (
               <ChevronDown
                 className={cn('hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform sm:block', open && 'rotate-180')}
                 aria-hidden="true"

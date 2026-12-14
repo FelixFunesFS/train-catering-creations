@@ -120,7 +120,7 @@ export const workflowGuides = [
   {
     title: "Processing a Change Request",
     steps: [
-      "Open the event's page and go to Change Requests.",
+      "On Events, tap Change requests in the row of counts at the top. The event is also marked Change requested in the list.",
       "Review the requested changes and the cost difference.",
       "Approve (creates an updated quote) or reject with an explanation.",
     ],

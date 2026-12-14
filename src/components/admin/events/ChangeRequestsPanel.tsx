@@ -26,7 +26,14 @@ interface ChangeRequest {
   invoice_id: string | null;
 }
 
-export function ChangeRequestsPanel() {
+interface ChangeRequestsPanelProps {
+  /** Event name and customer for a request's invoice, plus where to open it. */
+  eventFor?: (invoiceId: string | null) => { id: string; label: string } | undefined;
+  onOpenEvent?: (eventId: string) => void;
+}
+
+/** Customer change requests, opened from the Events status row: waiting ones first, answered ones behind a toggle. */
+export function ChangeRequestsPanel({ eventFor, onOpenEvent }: ChangeRequestsPanelProps) {
   const { data: requests, isLoading } = useChangeRequests();
   const updateRequest = useUpdateChangeRequest();
   
@@ -96,7 +103,9 @@ export function ChangeRequestsPanel() {
     return labels[type] || type;
   };
 
-  const renderRequestCard = (request: ChangeRequest) => (
+  const renderRequestCard = (request: ChangeRequest) => {
+    const event = eventFor?.(request.invoice_id);
+    return (
     <Card key={request.id} className="hover:bg-muted/40 transition-colors">
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-4">
@@ -106,7 +115,8 @@ export function ChangeRequestsPanel() {
               <Badge variant="secondary">{getRequestTypeLabel(request.request_type)}</Badge>
             </div>
             
-            <p className="font-medium text-sm">{request.customer_email}</p>
+            <p className="font-medium text-sm break-words">{event?.label ?? request.customer_email}</p>
+            {event && <p className="text-xs text-muted-foreground truncate">{request.customer_email}</p>}
             <p className="text-xs text-muted-foreground mt-1">
               {format(new Date(request.created_at), 'MMM d, yyyy h:mm a')}
             </p>
@@ -118,37 +128,39 @@ export function ChangeRequestsPanel() {
             )}
           </div>
           
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => {
-              setSelectedRequest(request);
-              setAdminResponse(request.admin_response || '');
-            }}
-          >
-            <Eye className="h-4 w-4 mr-1" />
-            Review
-          </Button>
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            {event && onOpenEvent && (
+              <Button variant="ghost" size="sm" className="[@media(pointer:coarse)]:h-10" onClick={() => onOpenEvent(event.id)}>
+                Open event
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="[@media(pointer:coarse)]:h-10"
+              onClick={() => {
+                setSelectedRequest(request);
+                setAdminResponse(request.admin_response || '');
+              }}
+            >
+              <Eye className="h-4 w-4 mr-1" />
+              Review
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>
-  );
+    );
+  };
 
-  // Nothing to review and nothing on record: take no room above the invoices.
   if (isLoading || !requests?.length) return null;
 
   return (
     <div className="space-y-4">
       {pendingRequests.length > 0 && (
-        <section aria-labelledby="change-requests-heading">
-          <h2 id="change-requests-heading" className="mb-3 text-sm font-semibold">
-            Change requests to review
-            <span className="ml-2 font-normal text-muted-foreground tabular-nums">{pendingRequests.length}</span>
-          </h2>
-          <div className="space-y-3">
-            {pendingRequests.map(renderRequestCard)}
-          </div>
-        </section>
+        <div className="space-y-3">
+          {pendingRequests.map(renderRequestCard)}
+        </div>
       )}
 
       {otherRequests.length > 0 && (

@@ -1,6 +1,6 @@
 // @ts-ignore - bun test runner types are not part of the app tsconfig
 import { describe, expect, test } from 'bun:test';
-import { classifyAttention, owesMoney, type AttentionInvoice, type AttentionQuote, type AttentionSnapshot } from './eventAttention';
+import { classifyAttention, owesMoney, pendingChangeRequests, type AttentionInvoice, type AttentionQuote, type AttentionSnapshot } from './eventAttention';
 
 const TODAY = new Date(2026, 5, 15); // Jun 15, 2026
 
@@ -81,5 +81,18 @@ describe('what needs attention on the admin events screen', () => {
     expect(owes({ id: 'a', workflow_status: 'approved', total_amount: 5000 })).toBe(true);
     expect(owes({ id: 'b', workflow_status: 'approved', total_amount: 5000, balance_remaining: 0 })).toBe(false);
     expect(owes({ id: 'c', workflow_status: 'approved', total_amount: 0 })).toBe(false);
+  });
+});
+
+describe('change requests', () => {
+  test('a request counts until it is answered, and flags its event', () => {
+    const { pending, invoiceIds } = pendingChangeRequests([
+      { workflow_status: 'pending', invoice_id: 'inv-1' },
+      { workflow_status: 'approved', invoice_id: 'inv-2' },
+      { workflow_status: 'rejected', invoice_id: 'inv-3' },
+      { workflow_status: 'pending', invoice_id: null },
+    ]);
+    expect(pending.length).toBe(2);
+    expect([...invoiceIds]).toEqual(['inv-1']);
   });
 });
