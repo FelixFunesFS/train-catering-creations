@@ -1,0 +1,1 @@
+- What happens to an online payment that was started and never finished is decided only by `sweepAction` in `_shared/checkoutSweep.ts` (pure, tested), run by `expire-stale-checkout-sessions` `{ sweep: true }` when an admin opens Billing; why: Stripe's expiry notice does not always arrive, so a row closes only once Stripe confirms no money can still come in.

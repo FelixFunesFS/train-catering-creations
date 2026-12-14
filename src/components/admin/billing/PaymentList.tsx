@@ -1,4 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { sweepUnfinishedCheckouts } from '@/lib/staleCheckouts';
 import { useNavigate } from 'react-router-dom';
 import { openDeclines } from '@/lib/paymentDeclines';
 import { formatEventType } from '@/utils/textFormatters';
@@ -7,7 +9,7 @@ import { getMilestoneLabel, calculateMilestoneBalances } from '@/utils/paymentFo
 import { usePagination } from '@/hooks/usePagination';
 import { PaginationControls } from '@/components/admin/PaginationControls';
 import { format, isAfter, startOfDay, addDays, isEqual } from 'date-fns';
-import { useInvoices, usePaymentTransactions } from '@/hooks/useInvoices';
+import { useInvoices, usePaymentTransactions, invoiceKeys } from '@/hooks/useInvoices';
 import { parseDateFromLocalString } from '@/utils/dateHelpers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ViewHelpCard } from '../help/ViewHelpCard';
@@ -54,6 +56,18 @@ const words = (v?: string | null) => (v ? v.replace(/[_-]+/g, ' ').replace(/^./,
 export function PaymentList() {
   const { data: invoices, isLoading } = useInvoices();
   const { data: allTransactions } = usePaymentTransactions();
+  const queryClient = useQueryClient();
+
+  // Opening Billing tidies payments that were started but never finished
+  useEffect(() => {
+    let active = true;
+    sweepUnfinishedCheckouts().then((changed) => {
+      if (!active || changed === 0) return;
+      queryClient.invalidateQueries({ queryKey: ['payment-transactions'] });
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.all });
+    });
+    return () => { active = false; };
+  }, [queryClient]);
 
   // Most recent completed payment per invoice
   const lastPaymentByInvoice = useMemo(() => {
