@@ -2,7 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { labelMenuItem } from '../_shared/menuLabels.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.52.1';
 import { TaxCalculationService } from '../_shared/TaxCalculationService.ts';
-import { formatDateToString, parseDateString } from '../_shared/dateHelpers.ts';
+import { formatDateToString } from '../_shared/dateHelpers.ts';
+import { verifyAdminAuth, isInternalRequest } from '../_shared/security.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -275,6 +276,14 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Only admins (or other server functions) may create estimates
+    if (!isInternalRequest(req)) {
+      const auth = await verifyAdminAuth(req);
+      if (!auth.isAdmin) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+    }
+
     const { quote_request_id }: GenerateInvoiceRequest = await req.json();
     
     console.log('Generating invoice for quote:', quote_request_id);
@@ -403,109 +412,7 @@ const handler = async (req: Request): Promise<Response> => {
       })
       .eq('id', quote_request_id);
 
-    // Generate payment milestones based on days until event
-    const eventDate = parseDateString(quote.event_date);
-    const today = new Date();
-    const daysUntilEvent = Math.ceil((eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    
-    console.log(`Days until event: ${daysUntilEvent}, generating payment milestones...`);
-    
-    // For now, create placeholder milestones at $0 (will be calculated when admin sets prices)
-    // One 10/40/50 plan: Rush (<=14 days) = 100% now, Short Notice (15-30) = 50/50, Standard (31+) = 10/40/50
-    let milestones: any[] = [];
-    
-    // Valid milestone_type values: DEPOSIT, MILESTONE, BALANCE, FULL, COMBINED, FINAL
-    // Net 30 is never applied automatically; admins enable it manually later.
-    if (false) {
-      // Net 30 (100% due 30 days after event)
-      const dueDate = new Date(eventDate);
-      dueDate.setDate(dueDate.getDate() + 30);
-      milestones = [{
-        invoice_id: invoice.id,
-        milestone_type: 'FULL',
-        percentage: 100,
-        amount_cents: 0,
-        due_date: formatDateToString(dueDate),
-        status: 'pending',
-        is_net30: true,
-        is_due_now: false,
-        description: 'Full payment due Net 30'
-      }];
-    } else if (daysUntilEvent <= 14) {
-      // Rush: 100% now
-      milestones = [{
-        invoice_id: invoice.id,
-        milestone_type: 'FULL',
-        percentage: 100,
-        amount_cents: 0,
-        due_date: formatDateToString(new Date()),
-        status: 'pending',
-        is_due_now: true,
-        description: 'Full payment due immediately (rush booking)'
-      }];
-    } else if (daysUntilEvent <= 30) {
-      // Short notice (15-30 days): 50% now (10% + 40%), 50% at 14 days before
-      const finalDue = new Date(eventDate);
-      finalDue.setDate(finalDue.getDate() - 14);
-      milestones = [
-        { invoice_id: invoice.id, milestone_type: 'DEPOSIT', percentage: 50, amount_cents: 0,
-          due_date: formatDateToString(new Date()), status: 'pending', is_due_now: true,
-          description: 'Booking payment (50%) - covers the 10% deposit and 40% milestone' },
-        { invoice_id: invoice.id, milestone_type: 'FINAL', percentage: 50, amount_cents: 0,
-          due_date: formatDateToString(finalDue), status: 'pending', is_due_now: false,
-          description: 'Final balance (50%)' },
-      ];
-    } else {
-      // Standard (31+ days): 10% now, 40% at 30 days before, 50% at 14 days before
-      // Cumulative model: deposit (10%) + milestone (40%) = 50% paid by 30 days out
-      const midDue = new Date(eventDate);
-      midDue.setDate(midDue.getDate() - 30);
-      const finalDue = new Date(eventDate);
-      finalDue.setDate(finalDue.getDate() - 14);
-      milestones = [
-        {
-          invoice_id: invoice.id,
-          milestone_type: 'DEPOSIT',
-          percentage: 10,
-          amount_cents: 0,
-          due_date: formatDateToString(new Date()),
-          status: 'pending',
-          is_due_now: true,
-          description: 'Booking deposit (10%)'
-        },
-        {
-          invoice_id: invoice.id,
-          milestone_type: 'MILESTONE',
-          percentage: 40,
-          amount_cents: 0,
-          due_date: formatDateToString(midDue),
-          status: 'pending',
-          is_due_now: false,
-          description: 'Milestone payment (40%) — brings total paid to 50%'
-        },
-        {
-          invoice_id: invoice.id,
-          milestone_type: 'FINAL',
-          percentage: 50,
-          amount_cents: 0,
-          due_date: formatDateToString(finalDue),
-          status: 'pending',
-          is_due_now: false,
-          description: 'Final balance (50%)'
-        }
-      ];
-    }
-
-    const { error: milestoneError } = await supabase
-      .from('payment_milestones')
-      .insert(milestones);
-
-    if (milestoneError) {
-      console.error('Milestone creation error:', milestoneError);
-      // Don't throw - milestones are not critical for invoice creation
-    } else {
-      console.log(`Created ${milestones.length} payment milestones`);
-    }
+    // The payment plan is built by generate-payment-milestones once prices are set: a $0 plan is rejected by the database.
 
     console.log('Invoice generated successfully:', invoice.id);
 
@@ -514,7 +421,6 @@ const handler = async (req: Request): Promise<Response> => {
         success: true, 
         invoice_id: invoice.id,
         line_items_count: lineItems.length,
-        milestones_count: milestones.length,
         is_gov_customer: isGovCustomer
       }),
       { 

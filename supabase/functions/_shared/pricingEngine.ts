@@ -156,6 +156,9 @@ export function windowStart(today: string, months = 8): string {
 
 export const MIN_SIMILAR = 5;
 
+/** Suggested unit prices always land on a quarter, rounded up (never tax or payment splits, which stay exact to the cent). */
+export const roundUpToQuarter = (cents: number): number => Math.ceil(Math.round(cents) / 25) * 25;
+
 export interface ItemRange {
   low: number; mid: number; high: number; sampleCount: number; excluded: number; limitedData: boolean;
 }
@@ -165,7 +168,7 @@ export function itemRange(samples: Sample[], anchorCents?: number | null): ItemR
   if (!kept.length && !anchorCents) return null;
   if (!kept.length) {
     const a = anchorCents ?? 0;
-    return { low: Math.round(a * 0.9), mid: a, high: Math.round(a * 1.1), sampleCount: 0, excluded, limitedData: true };
+    return { low: roundUpToQuarter(a * 0.9), mid: roundUpToQuarter(a), high: roundUpToQuarter(a * 1.1), sampleCount: 0, excluded, limitedData: true };
   }
   let low = weightedQuantile(kept, 0.25), mid = weightedQuantile(kept, 0.5), high = weightedQuantile(kept, 0.75);
   const limitedData = kept.length < MIN_SIMILAR;
@@ -175,7 +178,7 @@ export function itemRange(samples: Sample[], anchorCents?: number | null): ItemR
     const spreadLo = mid ? low / mid : 0.9, spreadHi = mid ? high / mid : 1.1;
     mid = anchorCents; low = Math.round(anchorCents * Math.min(spreadLo, 0.97)); high = Math.round(anchorCents * Math.max(spreadHi, 1.03));
   }
-  return { low: Math.round(low), mid: Math.round(mid), high: Math.round(high), sampleCount: kept.length, excluded, limitedData };
+  return { low: roundUpToQuarter(low), mid: roundUpToQuarter(mid), high: roundUpToQuarter(high), sampleCount: kept.length, excluded, limitedData };
 }
 
 // ---------- Floors ----------
@@ -187,7 +190,7 @@ export function applyFloors(lines: { quantity: number; unit: number }[], guests:
   const required = Math.max(0, Math.max(floors.minimum_order_cents ?? 0, (floors.per_head_cents ?? 0) * Math.max(guests, 0)) - unchangedSubtotal);
   if (subtotal <= 0 || subtotal >= required) return lines.map((l) => l.unit);
   const factor = required / subtotal;
-  return lines.map((l) => Math.ceil(l.unit * factor));
+  return lines.map((l) => roundUpToQuarter(Math.ceil(l.unit * factor)));
 }
 
 // ---------- Cold-start archetype (no usable history or menu rule) ----------

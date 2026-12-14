@@ -304,11 +304,12 @@ export function CustomerEstimateView() {
               </section>
             )}
 
-            {/* After the menu: the decision again on wide screens, or the approved state and change requests */}
-            <div className={`max-lg:order-6 border-t border-border pt-6 space-y-3 empty:hidden ${isActionable ? 'hidden lg:block' : ''}`}>
-              <CustomerActions {...actionProps} />
-              {isActionable && termsLine}
-            </div>
+            {/* The decision lives in one place (sidebar card, or the bottom bar below lg); only the approved state and change requests sit here */}
+            {!isActionable && (
+              <div className="max-lg:order-6 border-t border-border pt-6 empty:hidden">
+                <CustomerActions {...actionProps} />
+              </div>
+            )}
 
             <Collapsible open={termsOpen} onOpenChange={setTermsOpen} id="terms" className="max-lg:order-7 scroll-mt-4 border-y border-border">
               <CollapsibleTrigger className="group flex min-h-[48px] w-full items-center justify-between gap-3 py-3 text-left">

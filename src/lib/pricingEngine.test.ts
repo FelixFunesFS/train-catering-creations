@@ -143,3 +143,19 @@ describe('delivery zones from North Charleston', () => {
   });
   it('unknown places need manual review', () => expect(deliveryZone('Tbd')).toMatchObject({ zone: null, needsReview: true }));
 });
+
+import { roundUpToQuarter } from '../../supabase/functions/_shared/pricingEngine';
+describe('suggested prices land on a quarter, rounded up', () => {
+  it('rounds up to the next quarter and leaves quarters alone', () => {
+    expect([1613, 1738, 2182, 1625, 1601].map(roundUpToQuarter)).toEqual([1625, 1750, 2200, 1625, 1625]);
+  });
+  it('every tier of a suggestion is on a quarter', () => {
+    const fromAnchor = itemRange([], 1613)!;
+    const fromHistory = itemRange([1413, 1457, 1502, 1549, 1611].map((value) => ({ value, weight: 1 })))!;
+    for (const r of [fromAnchor, fromHistory]) for (const v of [r.low, r.mid, r.high]) expect(v % 25).toBe(0);
+    expect(fromAnchor.mid).toBe(1625);
+  });
+  it('minimum-order scaling also lands on a quarter', () => {
+    expect(applyFloors([{ quantity: 30, unit: 1400 }], 30, { per_head_cents: 0, minimum_order_cents: 50000 })[0]).toBe(1675);
+  });
+});
