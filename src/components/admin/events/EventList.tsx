@@ -729,7 +729,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                   );
                 })}
               </div>
-              {/* Desktop (1024px and up): table. Customer takes the spare width; Invoice # joins at 1200px, Submitted at 1340px, so it never scrolls sideways */}
+              {/* Desktop (1024px and up): table. Customer takes the spare width; Submitted joins at 1200px, Invoice # at 1340px, so it never scrolls sideways */}
               <div className="hidden lg:block">
               <Table className="[&_th]:px-3 [&_td]:px-3 [&_th]:whitespace-nowrap">
                 <TableHeader>
@@ -738,9 +738,9 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                     <SortableTableHead label="Customer" sortKey="name" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="w-full" />
                     <SortableTableHead label="Status" sortKey="status" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
                     <SortableTableHead label="Payment" sortKey="payment_status" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
-                    <SortableTableHead label="Invoice #" sortKey="invoice" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1200px]:table-cell" />
+                    <SortableTableHead label="Invoice #" sortKey="invoice" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1340px]:table-cell" />
                     <SortableTableHead label="Total" sortKey="total" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} />
-                    <SortableTableHead label="Submitted" sortKey="submitted" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1340px]:table-cell" />
+                    <SortableTableHead label="Submitted" sortKey="submitted" currentSortBy={sortBy} currentSortOrder={sortOrder} onSort={handleSort} className="hidden min-[1200px]:table-cell" />
                     <TableHead><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -780,7 +780,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                       <TableCell>
                         {pay ? <StatusPill tone={pay.tone} title={pay.title}>{pay.label}</StatusPill> : <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell className="hidden min-[1200px]:table-cell whitespace-nowrap">
+                      <TableCell className="hidden min-[1340px]:table-cell whitespace-nowrap">
                         {invoice?.invoice_number ? (
                           <span className="font-mono text-xs text-muted-foreground">{invoice.invoice_number}</span>
                         ) : (
@@ -801,7 +801,7 @@ export function EventList({ excludeStatuses = [] }: EventListProps) {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden min-[1340px]:table-cell text-muted-foreground whitespace-nowrap">
+                      <TableCell className="hidden min-[1200px]:table-cell text-muted-foreground whitespace-nowrap">
                         <p>{formatDateTimeShortET(event.created_at!)}</p>
                         {event.updated_at && event.updated_at !== event.created_at && (
                           <p className="text-xs">Edited {formatDateTimeShortET(event.updated_at)}</p>
