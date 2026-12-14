@@ -20,6 +20,15 @@ interface EstimateLineItemsProps {
   total: number;
 }
 
+// Reading groups for the customer; rows keep their saved order inside each group.
+const GROUP_OF: Record<string, string> = {
+  package: 'Meal', proteins: 'Meal', protein: 'Meal', dietary: 'Meal',
+  appetizers: 'Appetizers',
+  sides: 'Sides', side: 'Sides',
+  beverages: 'Drinks and desserts', desserts: 'Drinks and desserts',
+  service: 'Service and supplies', service_addon: 'Service and supplies', supplies: 'Service and supplies', equipment: 'Service and supplies',
+};
+
 export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: EstimateLineItemsProps) {
   // Sort line items by sort_order first, then created_at for stable ordering
   // This matches the email template and admin view ordering
@@ -35,6 +44,17 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
     });
   }, [lineItems]);
 
+  const groups = useMemo(() => {
+    const out: { label: string; items: LineItem[] }[] = [];
+    for (const item of sortedLineItems) {
+      const label = GROUP_OF[item.category] ?? 'Other';
+      const group = out.find(g => g.label === label);
+      if (group) group.items.push(item);
+      else out.push({ label, items: [item] });
+    }
+    return out;
+  }, [sortedLineItems]);
+
   // Calculate tax breakdown using same method as email template for consistency
   // 2% hospitality tax + 7% service tax = 9% total
   const hospitalityTax = Math.round(subtotal * 0.02);
@@ -42,31 +62,40 @@ export function EstimateLineItems({ lineItems, subtotal, taxAmount, total }: Est
 
   return (
     <div className="space-y-4">
-      {/* Line Items - Flat list without category headers */}
-      <div className="space-y-1">
-        {sortedLineItems.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-start justify-between py-3 border-b border-border/50 last:border-0"
-          >
-            <div className="flex-1 min-w-0 pr-4">
-              <p className="font-medium text-foreground">
-                {item.title}
-              </p>
-              {item.description && (
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  {item.description}
+      {/* Line items under small group headings (shown only when there is more than one group) */}
+      <div className="space-y-4">
+        {groups.map((group) => (
+          <div key={group.label}>
+            {groups.length > 1 && (
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</h3>
+            )}
+            <div>
+            {group.items.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between py-3 lg:py-2.5 border-b border-border/50 last:border-0"
+              >
+                <div className="flex-1 min-w-0 pr-4">
+                  <p className="font-medium text-foreground">
+                    {item.title}
+                  </p>
+                  {item.description && (
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      {item.description}
+                    </p>
+                  )}
+                  {(item.quantity > 1 || item.category === 'dietary') && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {item.quantity} × {formatCurrency(item.unit_price)}
+                    </p>
+                  )}
+                </div>
+                <p className="font-medium text-foreground whitespace-nowrap tabular-nums">
+                  {formatCurrency(item.total_price)}
                 </p>
-              )}
-              {(item.quantity > 1 || item.category === 'dietary') && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  {item.quantity} × {formatCurrency(item.unit_price)}
-                </p>
-              )}
+              </div>
+            ))}
             </div>
-            <p className="font-medium text-foreground whitespace-nowrap tabular-nums">
-              {formatCurrency(item.total_price)}
-            </p>
           </div>
         ))}
       </div>

@@ -12,7 +12,7 @@ import { getDocumentLabel } from '@/utils/documentLabel';
  */
 
 import { useSearchParams } from 'react-router-dom';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useEstimateAccess } from '@/hooks/useEstimateAccess';
 import { EstimateLineItems } from './EstimateLineItems';
 import { CustomerActions, DownloadPdfButton } from './CustomerActions';
@@ -45,6 +45,15 @@ export function CustomerEstimateView() {
     io.observe(heroEl);
     return () => io.disconnect();
   }, [heroEl]);
+  // Wide screens: the summary column stays in view. Its height feeds the sticky offset, so a column taller
+  // than the screen scrolls to its end and then holds instead of being cut off.
+  const [railEl, setRailEl] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!railEl) return;
+    const ro = new ResizeObserver(() => railEl.style.setProperty('--rail-h', `${railEl.offsetHeight}px`));
+    ro.observe(railEl);
+    return () => ro.disconnect();
+  }, [railEl]);
 
   // Prevent mobile "action=approve" links from re-triggering in reload/remount scenarios
   const autoApproveLockKey = useMemo(() => {
@@ -153,10 +162,16 @@ export function CustomerEstimateView() {
   );
   const paymentStatus = getPaymentStatus(invoice.workflow_status, nextMilestone?.milestone_type, nextMilestone?.due_date, quote.event_date);
 
+  const jumpTo = (id: string) => {
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    document.getElementById(id)?.scrollIntoView({ behavior, block: 'start' });
+  };
   const openTerms = () => {
     setTermsOpen(true);
-    requestAnimationFrame(() => document.getElementById('terms')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => jumpTo('terms'));
   };
+  const jumpLink = 'rounded px-2 py-1 text-sm text-navy-foreground/80 underline-offset-4 hover:text-navy-foreground hover:underline';
+  const railStyle: CSSProperties = { top: 'min(136px, calc(100vh - var(--rail-h, 0px) - 24px))' };
 
   const actionProps = {
     invoiceId: invoice.id,
@@ -183,52 +198,54 @@ export function CustomerEstimateView() {
   // Below lg the two columns dissolve (`contents`) and `order-*` sets the reading order.
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <div
-        aria-hidden="true"
-        className={`hidden lg:block fixed inset-x-0 top-[72px] z-40 bg-navy-dark text-navy-foreground border-b border-navy-foreground/10 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${heroPassed ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}
+      <nav
+        aria-label="Estimate sections"
+        className={`hidden lg:block fixed inset-x-0 top-[72px] z-40 bg-navy-dark text-navy-foreground border-b border-navy-foreground/10 transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-none ${heroPassed ? 'translate-y-0 opacity-100' : 'invisible -translate-y-full opacity-0'}`}
       >
         <div className="mx-auto flex h-12 w-full max-w-6xl items-center gap-4 px-8">
           <p className="min-w-0 flex-1 truncate text-sm">
             <span className="font-elegant text-base">{quote.contact_name || `Your ${docTitle}`}</span>
             <span className="text-navy-foreground/70"> · {quote.event_name} · {formatDate(quote.event_date)}</span>
           </p>
-          <StatusPill tone={toneFromClasses(estimateStatus.color)}>{docTitle} {estimateStatus.label.toLowerCase()}</StatusPill>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" className={jumpLink} onClick={() => jumpTo('portal-menu')}>Menu</button>
+            <button type="button" className={jumpLink} onClick={() => jumpTo('payment')}>Payment</button>
+            <button type="button" className={jumpLink} onClick={openTerms}>Terms</button>
+          </div>
           <p className="shrink-0 text-sm text-navy-foreground/70">
             Total <span className="ml-1 font-semibold tabular-nums text-navy-foreground">{formatCurrency(invoice.total_amount)}</span>
           </p>
         </div>
-      </div>
+      </nav>
 
       <header ref={setHeroEl} className="portal-heading bg-navy-dark text-navy-foreground">
-        <div className="mx-auto w-full max-w-6xl px-4 lg:px-8 py-8 sm:py-10">
+        <div className="mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:py-7">
           <p className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] text-gold">
             Soul Train's Eatery <span aria-hidden="true">·</span> Charleston's Lowcountry
           </p>
-          <h1 className="mt-4 font-elegant text-3xl sm:text-4xl leading-tight text-balance">
+          <h1 className="mt-2 font-elegant text-2xl sm:text-3xl leading-tight text-balance">
             {firstName ? `Prepared for ${quote.contact_name}` : `Your ${docTitle}`}
           </h1>
-          <p className="mt-2 text-base sm:text-lg text-navy-foreground/85 text-pretty">
-            {quote.event_name} <span aria-hidden="true">·</span> {formatDate(quote.event_date)}
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <StatusPill tone={toneFromClasses(estimateStatus.color)}>{docTitle} {estimateStatus.label.toLowerCase()}</StatusPill>
-            {paymentStatus?.showBadge && (
-              <StatusPill tone={toneFromClasses(paymentStatus.color)}>{paymentStatus.label}</StatusPill>
-            )}
-            {invoice.invoice_number && (
-              <span className="text-xs text-navy-foreground/70 tabular-nums">No. {invoice.invoice_number}</span>
-            )}
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-base text-navy-foreground/85 text-pretty">
+              {quote.event_name} <span aria-hidden="true">·</span> {formatDate(quote.event_date)}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone={toneFromClasses(estimateStatus.color)}>{docTitle} {estimateStatus.label.toLowerCase()}</StatusPill>
+              {paymentStatus?.showBadge && (
+                <StatusPill tone={toneFromClasses(paymentStatus.color)}>{paymentStatus.label}</StatusPill>
+              )}
+              {invoice.invoice_number && (
+                <span className="text-xs text-navy-foreground/70 tabular-nums">No. {invoice.invoice_number}</span>
+              )}
+            </div>
           </div>
-          <div className="mt-6 h-px w-16 bg-gold" aria-hidden="true" />
-          <p className="mt-4 max-w-xl text-sm text-navy-foreground/80 text-pretty">
-            {firstName ? `${firstName}, thank` : 'Thank'} you for inviting our family to cook for yours. Everything we've planned for your day is below.
-          </p>
         </div>
       </header>
 
       <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:py-10 ${isActionable ? 'max-lg:pb-48' : ''}`}>
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-10 lg:items-start">
-          <aside className="max-lg:contents lg:space-y-6">
+          <aside ref={setRailEl} style={railStyle} className="max-lg:contents lg:sticky lg:space-y-6">
             {/* Decision bar: stays within thumb reach on phones and tablets, sits at the top of the summary column from lg */}
             {isActionable && (
               <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-5">
@@ -243,9 +260,7 @@ export function CustomerEstimateView() {
               </div>
             )}
 
-            <EventOverview quote={quote} className="max-lg:order-1" />
-
-            <div id="payment" className={`scroll-mt-4 ${showPaymentFirst ? 'max-lg:order-2' : 'max-lg:order-4'}`}>
+            <div id="payment" className={`scroll-mt-20 lg:scroll-mt-[136px] ${showPaymentFirst ? 'max-lg:order-2' : 'max-lg:order-4'}`}>
               <PaymentCard
                 invoiceId={invoice.id}
                 totalAmount={invoice.total_amount}
@@ -278,8 +293,13 @@ export function CustomerEstimateView() {
           </aside>
 
           <div className="max-lg:contents lg:space-y-10 min-w-0">
-            <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0">
+            <EventOverview quote={quote} wide className="max-lg:order-1" />
+
+            <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0 scroll-mt-20 lg:scroll-mt-[136px]">
               <h2 id="portal-menu" className={sectionTitle}>Your menu</h2>
+              <p className="mt-1 text-sm text-muted-foreground text-pretty">
+                {firstName ? `${firstName}, thank` : 'Thank'} you for inviting our family to cook for yours.
+              </p>
               {dualEntree && (
                 <p className="mt-4 border-l-2 border-gold pl-3 text-sm text-foreground">
                   <span className="font-medium">Dual entrée.</span> Both meats are served to every guest, two servings each.
@@ -309,7 +329,7 @@ export function CustomerEstimateView() {
               </div>
             )}
 
-            <Collapsible open={termsOpen} onOpenChange={setTermsOpen} id="terms" className="max-lg:order-7 scroll-mt-4 border-y border-border">
+            <Collapsible open={termsOpen} onOpenChange={setTermsOpen} id="terms" className="max-lg:order-7 scroll-mt-20 lg:scroll-mt-[136px] border-y border-border">
               <CollapsibleTrigger className="group flex min-h-[48px] w-full items-center justify-between gap-3 py-3 text-left">
                 <span className="font-medium text-foreground">Terms & Conditions</span>
                 <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden="true" />
@@ -328,10 +348,7 @@ export function CustomerEstimateView() {
       <footer className={`border-t border-border bg-gradient-to-br from-background via-muted/20 to-background text-muted-foreground py-5 ${isActionable ? '' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}`}>
         <div className="mx-auto max-w-6xl px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-center">
           <p>© {new Date().getFullYear()} Soul Train's Eatery. Family-run in Charleston's Lowcountry.</p>
-          <nav className="flex items-center gap-4">
-            <a href="/privacy-policy" className="underline-offset-4 hover:underline hover:text-foreground">Privacy Policy</a>
-            <a href="/terms-conditions" className="underline-offset-4 hover:underline hover:text-foreground">Terms & Conditions</a>
-          </nav>
+          <a href="/privacy-policy" className="underline-offset-4 hover:underline hover:text-foreground">Privacy Policy</a>
         </div>
       </footer>
     </div>

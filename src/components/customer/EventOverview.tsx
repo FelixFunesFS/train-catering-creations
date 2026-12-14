@@ -25,14 +25,16 @@ interface EventOverviewProps {
     cocktail_hour?: boolean;
     special_requests?: string | null;
   };
+  /** Beside-the-menu layout: facts sit two across from lg. */
+  wide?: boolean;
   className?: string;
 }
 
 const link = 'underline decoration-border underline-offset-4 hover:decoration-foreground break-words';
 
-function Row({ icon: Icon, label, children }: { icon: typeof Calendar; label: string; children: React.ReactNode }) {
+function Row({ icon: Icon, label, children, className = '' }: { icon: typeof Calendar; label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex gap-3 py-3">
+    <div className={`flex gap-3 py-3 ${className}`}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
@@ -42,7 +44,7 @@ function Row({ icon: Icon, label, children }: { icon: typeof Calendar; label: st
   );
 }
 
-export function EventOverview({ quote, className }: EventOverviewProps) {
+export function EventOverview({ quote, wide, className }: EventOverviewProps) {
   const phoneLink = formatPhoneLink(quote.phone);
   const emailLink = formatEmailLink(quote.email);
   const locationLink = formatLocationLink(quote.location);
@@ -56,7 +58,7 @@ export function EventOverview({ quote, className }: EventOverviewProps) {
     <section aria-labelledby="event-overview" className={className}>
       <div className="rounded-lg border border-border bg-card px-4 sm:px-5">
         <h2 id="event-overview" className="pt-4 font-elegant text-lg text-foreground">Your event</h2>
-        <dl className="divide-y divide-border/60">
+        <dl className={`divide-y divide-border/60 ${wide ? 'lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0 lg:pb-2' : ''}`}>
           <Row icon={Calendar} label="When">
             <span className="font-medium">{formatDate(quote.event_date)}</span>
             {quote.start_time && ` at ${formatTime(quote.start_time)}`}
@@ -86,7 +88,7 @@ export function EventOverview({ quote, className }: EventOverviewProps) {
           )}
           {services.length > 0 && <Row icon={ConciergeBell} label="Added services">{services.join(' · ')}</Row>}
           {quote.special_requests && (
-            <Row icon={NotebookPen} label="Special requests">
+            <Row icon={NotebookPen} label="Special requests" className={wide ? 'lg:col-span-2' : ''}>
               <span className="whitespace-pre-line">{quote.special_requests}</span>
             </Row>
           )}
