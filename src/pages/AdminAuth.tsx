@@ -138,17 +138,27 @@ export default function AdminAuth() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted/40 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-primary">
+    // Pinned to the visible screen so the page itself never scrolls; the inner area scrolls only when the form truly cannot fit (very short screens, large text).
+    <div className="fixed inset-0 overflow-y-auto overscroll-none bg-background flex px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+     <div className="m-auto w-full max-w-md flex flex-col items-center">
+      <Card className="w-full">
+        <CardHeader className="items-center text-center space-y-1 p-5 pb-3 sm:p-6 sm:pb-4">
+          <img
+            src="/lovable-uploads/e9a7fbdd-021d-4e32-9cdf-9a1f20d396e9.png"
+            alt=""
+            aria-hidden="true"
+            width={56}
+            height={56}
+            className="h-14 w-14 object-contain"
+          />
+          <CardTitle className="font-script text-4xl font-bold leading-tight text-foreground">
             Soul Train's Eatery
           </CardTitle>
           <CardDescription>
             {isRecoveryMode ? 'Set Your New Password' : 'Staff & Admin Portal'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-5 pt-0 sm:p-6 sm:pt-0">
           {isRecoveryMode ? (
             <SetNewPasswordForm />
           ) : (
@@ -159,7 +169,7 @@ export default function AdminAuth() {
               </TabsList>
               
               <TabsContent value="signin">
-                <form onSubmit={handleSignIn} className="space-y-4">
+                <form onSubmit={handleSignIn} className="space-y-3">
                   <div className="space-y-2">
                     <Label htmlFor="signin-email">Email</Label>
                     <Input
@@ -188,7 +198,7 @@ export default function AdminAuth() {
                   </Button>
                 </form>
 
-                <div className="relative my-6">
+                <div className="relative my-4">
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t border-border" />
                   </div>
@@ -213,7 +223,7 @@ export default function AdminAuth() {
                   Sign in with Google
                 </Button>
 
-                <div className="text-center mt-4">
+                <div className="text-center mt-3">
                   <p className="text-sm text-muted-foreground">
                     Forgot your password?{' '}
                     <button 
@@ -264,7 +274,7 @@ export default function AdminAuth() {
         </CardContent>
       </Card>
 
-      <div className="mt-6 text-center space-y-3 max-w-md w-full">
+      <div className="mt-4 text-center space-y-1.5 w-full">
         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <Shield className="h-3 w-3" />
           <span>256-bit SSL encrypted</span>
@@ -272,8 +282,7 @@ export default function AdminAuth() {
           <span>Your data is secure</span>
         </div>
         <div className="text-xs text-muted-foreground">
-          <p>Need help? Contact Support</p>
-          <p className="mt-1">
+          <p>
             <a href="tel:+18439700265" className="hover:text-primary transition-colors">(843) 970-0265</a>
             <span className="mx-2">•</span>
             <a href="mailto:soultrainseatery@gmail.com" className="hover:text-primary transition-colors">
@@ -287,6 +296,7 @@ export default function AdminAuth() {
           <Link to="/terms-conditions" className="hover:text-primary transition-colors">Terms of Service</Link>
         </div>
       </div>
+     </div>
     </div>
   );
 }
