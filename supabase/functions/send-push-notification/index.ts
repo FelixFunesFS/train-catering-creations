@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdminOrInternal } from '../_shared/security.ts';
 import { encryptPushPayload } from '../_shared/webPush.ts';
+import { cleanKey, parseVapidPrivateKey } from '../_shared/vapidKey.ts';
 import { inQuietHours } from '../_shared/visitorAlerts.ts';
 
 // Which switch in an admin's notification settings covers each kind of alert
@@ -164,11 +165,6 @@ function derToRaw(der: Uint8Array): Uint8Array {
   return raw;
 }
 
-// Secrets are pasted by hand, so tolerate stray quotes, spaces and line breaks
-function cleanKey(value: string): string {
-  return value.replace(/-----[A-Z ]+-----/g, "").replace(/["'\s]/g, "");
-}
-
 /** "mailto: <a@b.com" and similar become "mailto:a@b.com"; push services refuse a malformed contact. */
 function cleanSubject(value: string): string {
   const v = value.trim();
@@ -178,23 +174,30 @@ function cleanSubject(value: string): string {
 }
 
 /**
- * The VAPID private key as a signing key. The usual form is the bare 32-byte number;
- * that is paired with the public key's two halves. A longer value is a complete PKCS#8 key.
+ * The VAPID private key as a signing key, paired with the public key's two halves.
+ * A test signature is checked against the public key first: a pair that does not
+ * match is refused by every push service, so say so here instead.
  */
-async function importVapidPrivateKey(privateKey: string, publicKey: string): Promise<CryptoKey> {
-  const algorithm = { name: "ECDSA", namedCurve: "P-256" };
-  const d = base64UrlToUint8Array(cleanKey(privateKey));
-  if (d.length === 32) {
+let signingKey: Promise<CryptoKey> | null = null;
+function importVapidPrivateKey(privateKey: string, publicKey: string): Promise<CryptoKey> {
+  signingKey ??= (async () => {
+    const algorithm = { name: "ECDSA", namedCurve: "P-256" };
+    const { d, shape } = parseVapidPrivateKey(privateKey);
     const pub = base64UrlToUint8Array(cleanKey(publicKey));
-    if (pub.length !== 65 || pub[0] !== 4) throw new Error("VAPID public key is not a 65-byte P-256 point");
-    return crypto.subtle.importKey("jwk", {
-      kty: "EC", crv: "P-256",
-      d: uint8ArrayToBase64Url(d),
-      x: uint8ArrayToBase64Url(pub.slice(1, 33)),
-      y: uint8ArrayToBase64Url(pub.slice(33, 65)),
-    }, algorithm, false, ["sign"]);
-  }
-  return crypto.subtle.importKey("pkcs8", d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) as ArrayBuffer, algorithm, false, ["sign"]);
+    if (pub.length !== 65 || pub[0] !== 4) throw new Error(`VAPID public key is not a 65-byte P-256 point (${pub.length} bytes)`);
+    const x = uint8ArrayToBase64Url(pub.slice(1, 33));
+    const y = uint8ArrayToBase64Url(pub.slice(33, 65));
+    const key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: uint8ArrayToBase64Url(d), x, y }, algorithm, false, ["sign"]);
+    const verifier = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x, y }, algorithm, false, ["verify"]);
+    const probe = new TextEncoder().encode("vapid-pair-check");
+    const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, probe);
+    const matches = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, verifier, sig, probe);
+    console.log(`[Push] VAPID private key form: ${shape}; matches public key: ${matches}`);
+    if (!matches) throw new Error("VAPID private key does not belong to the VAPID public key");
+    return key;
+  })();
+  signingKey.catch(() => { signingKey = null; });
+  return signingKey;
 }
 
 // Send an encrypted push message (RFC 8291) signed with the VAPID key
