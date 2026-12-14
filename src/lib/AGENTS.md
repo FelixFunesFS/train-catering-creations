@@ -1,0 +1,1 @@
+- A bank (ACH) transfer clearing = `payment_transactions.bank_processing_at`, read only via `src/lib/onlinePaymentState.ts` (tested); why: every checkout starts `pending`, so status or age alone mislabelled declines.

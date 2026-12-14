@@ -489,7 +489,8 @@ export class PaymentDataService {
         description,
         customer_email,
         stripe_payment_intent_id,
-        failed_reason
+        failed_reason,
+        bank_processing_at
       `)
       .order('created_at', { ascending: false });
 
@@ -546,6 +547,7 @@ export interface PaymentTransaction {
   customer_email: string;
   stripe_payment_intent_id: string | null;
   failed_reason: string | null;
+  bank_processing_at: string | null;
   invoice_number: string | null;
   contact_name: string | null;
   event_name: string | null;
