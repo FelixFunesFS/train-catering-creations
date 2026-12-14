@@ -36,6 +36,7 @@
 - [x] Customer estimate page: navy document layout, green Approve, decision bar fixed at the bottom on phones. Payment success/cancel pages and the customer clip (3) still show the old look.
 
 # Website visits history
+- [x] Omit PWA/team links and standalone app visits from visitor alerts and busy-spell counts while preserving visit history and customer action alerts.
 - [x] Add admin-only, paginated visit history with mobile cards and desktop rows.
 - [x] Harden existing geolocation with bounded caching, timeouts and throttling; preserve alert rules.
 - [x] Verify indexing and add missing monthly retention; 140 regression tests pass; sample-record pagination and layouts checked at 440, 768, 1024 and 1280px.

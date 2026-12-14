@@ -2,13 +2,26 @@
 import { describe, expect, it } from 'bun:test';
 import {
   alertDestination, alertDetailsUrl, readAlertDetails, describeBuzz, estimateOpenedMessage, quoteRequestMessage, inQuietHours, isAutomatedVisit, isCustomerOrTeamPath,
-  isNearby, isSurgeStep, surgeMessage, visitMessage,
+  isNearby, isPwaVisit, isSurgeStep, surgeMessage, visitMessage,
 } from '../../supabase/functions/_shared/visitorAlerts';
 import {
   base64UrlToBytes, CEK_INFO, concatBytes, encryptPushPayload, hkdf, KEY_INFO, NONCE_INFO,
 } from '../../supabase/functions/_shared/webPush';
 
 describe('who counts as a visitor', () => {
+  it('omits PWA links from visitor notifications, including signed-out team links', () => {
+    for (const path of ['/admin', '/admin/auth', '/admin/alert?t=Hi', '/staff', '/staff/', '/install']) {
+      expect(isPwaVisit(path)).toBe(true);
+      expect(isCustomerOrTeamPath(path)).toBe(true);
+    }
+    expect(isPwaVisit('/administrator')).toBe(false);
+  });
+  it('omits installed-app usage but preserves public browser visits and customer estimate paths', () => {
+    expect(isPwaVisit('/menu', true)).toBe(true);
+    for (const path of ['/', '/menu', '/request-quote', '/estimate', '/card']) {
+      expect(isPwaVisit(path, false)).toBe(false);
+    }
+  });
   it('ignores search engines, test browsers and data-centre traffic', () => {
     expect(isAutomatedVisit('Mozilla/5.0 (compatible; bingbot/2.0)')).toBe(true);
     expect(isAutomatedVisit('Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/147.0')).toBe(true);

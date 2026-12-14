@@ -7,3 +7,4 @@
 
 - A tapped alert opens its own details screen (`/admin/alert`), built per recipient by `alertDestination` + `alertDetailsUrl` in `_shared/visitorAlerts.ts` inside `send-push-notification` and read back by `readAlertDetails`; the event is a button there; why: the owner wants a tap to show what the alert said, never to jump into the app, and links outside the admin area must never be opened.
 - Visit geolocation uses `_shared/visitGeo.ts` with header hints, a bounded per-isolate cache, timeout and provider backoff; why: lookup failures must not stop visits or alerts, and private browsing cannot promise a city.
+- PWA traffic is classified by `isPwaVisit` in `_shared/visitorAlerts.ts`, stored as `is_pwa`, and excluded from visit alerts and busy-spell queries; why: opening team links or the installed app must not trigger website-visitor notifications.

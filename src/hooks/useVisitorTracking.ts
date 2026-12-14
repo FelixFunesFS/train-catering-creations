@@ -62,6 +62,8 @@ export function useVisitorTracking() {
             referrer: document.referrer,
             sessionId,
             userEmail: user?.email || null,
+            standalone: window.matchMedia('(display-mode: standalone)').matches ||
+              (navigator as Navigator & { standalone?: boolean }).standalone === true,
             // Lets the alert name the customer who opened their estimate; the token is not stored
             token: location.pathname === '/estimate' ? new URLSearchParams(location.search).get('token') : null,
           },

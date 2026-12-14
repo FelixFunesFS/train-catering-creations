@@ -47,9 +47,14 @@ export function inQuietHours(now: string, start: string | null | undefined, end:
   return s < e ? n >= s && n < e : n >= s || n < e;
 }
 
+/** Team/install links and installed-app usage are not public website traffic. */
+export function isPwaVisit(path: string, standalone = false): boolean {
+  return standalone || /^\/(admin|staff|install)([/?#]|$)/i.test(path);
+}
+
 /** Customer pages reached from an estimate link: these are customers, not new website visitors. */
 export function isCustomerOrTeamPath(path: string): boolean {
-  return /^\/(estimate|approve|payment|admin|staff)/.test(path);
+  return isPwaVisit(path) || /^\/(estimate|approve|payment)/.test(path);
 }
 
 const PAGE_NAMES: Record<string, string> = {

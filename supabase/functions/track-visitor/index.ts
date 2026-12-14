@@ -5,7 +5,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createGeoResolver } from '../_shared/visitGeo.ts';
 import {
   ESTIMATE_ALERT_COOLDOWN_MINUTES, SURGE_WINDOW_MINUTES, estimateOpenedMessage, isAutomatedVisit,
-  isCustomerOrTeamPath, isNearby, isSurgeStep, surgeMessage, visitMessage, type PushMessage,
+  isCustomerOrTeamPath, isNearby, isPwaVisit, isSurgeStep, surgeMessage, visitMessage, type PushMessage,
 } from "../_shared/visitorAlerts.ts";
 
 const getGeoFromIP = createGeoResolver();
@@ -15,6 +15,7 @@ const VisitSchema = z.object({
   referrer: z.string().max(2000).nullish(),
   sessionId: z.string().min(8).max(100),
   userEmail: z.string().max(320).nullish(),
+  standalone: z.boolean().optional().default(false),
   // The estimate link's token, used only to name the customer in the alert; never stored
   token: z.string().uuid().nullish(),
 });
@@ -111,7 +112,8 @@ Deno.serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    const { path, referrer, sessionId, userEmail, token } = parsed.data;
+    const { path, referrer, sessionId, userEmail, token, standalone } = parsed.data;
+    const pwaVisit = isPwaVisit(path, standalone);
     const json = (body: unknown) =>
       new Response(JSON.stringify(body), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -186,13 +188,14 @@ Deno.serve(async (req) => {
           referrer_source: referrerSource,
           is_returning: isReturning,
           is_automated: automated,
+          is_pwa: pwaVisit,
           user_email: userEmail || null,
         },
       });
     if (insertError) console.error("Failed to log visit:", insertError);
 
-    // Programs and signed-in team members are never announced
-    if (automated || userEmail) return json({ success: true, tracked: true, notified: [] });
+    // Keep history, but never announce programs, team members or PWA visits.
+    if (automated || userEmail || pwaVisit) return json({ success: true, tracked: true, notified: [] });
 
     // Each alert type goes only to the admins who switched it on (checked by send-push-notification)
     const alerts: { alertType: "visitor" | "visitor_surge" | "estimate_view"; message: PushMessage }[] = [];
@@ -220,6 +223,10 @@ Deno.serve(async (req) => {
           .eq("event_type", "page_visit")
           .eq("metadata->geo->>city", geo.city)
           .eq("metadata->>is_automated", "false")
+          .or("metadata->>is_pwa.is.null,metadata->>is_pwa.eq.false")
+          .not("metadata->>path", "like", "/admin%")
+          .not("metadata->>path", "like", "/staff%")
+          .not("metadata->>path", "like", "/install%")
           .gte("created_at", new Date(Date.now() - SURGE_WINDOW_MINUTES * 60 * 1000).toISOString())
           .limit(1000);
         const visitors = new Set((recentVisits || []).map((r) => r.session_id)).size;
