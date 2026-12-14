@@ -166,8 +166,8 @@ export function PaymentCard({
 
   return (
     <Card className="border-border">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-2">
+      <CardHeader className="pb-4 lg:p-5 lg:pb-3">
+        <CardTitle className="flex items-center gap-2 lg:text-lg">
           {showPaymentActions ? (
             <>
               <CreditCard className="h-5 w-5 text-primary" />
@@ -197,7 +197,7 @@ export function PaymentCard({
         )}
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 lg:space-y-4 lg:p-5 lg:pt-0 lg:pb-4">
         {/* Desktop Quick Pay CTA - Above everything */}
         {showPaymentActions && (nextDueEnriched || nextUpcomingEnriched) && (
           <div className="hidden lg:block">

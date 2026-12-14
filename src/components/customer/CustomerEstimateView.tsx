@@ -12,7 +12,7 @@ import { getDocumentLabel } from '@/utils/documentLabel';
  */
 
 import { useSearchParams } from 'react-router-dom';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useEstimateAccess } from '@/hooks/useEstimateAccess';
 import { EstimateLineItems } from './EstimateLineItems';
 import { CustomerActions, DownloadPdfButton } from './CustomerActions';
@@ -45,15 +45,6 @@ export function CustomerEstimateView() {
     io.observe(heroEl);
     return () => io.disconnect();
   }, [heroEl]);
-  // Wide screens: the summary column stays in view. Its height feeds the sticky offset, so a column taller
-  // than the screen scrolls to its end and then holds instead of being cut off.
-  const [railEl, setRailEl] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!railEl) return;
-    const ro = new ResizeObserver(() => railEl.style.setProperty('--rail-h', `${railEl.offsetHeight}px`));
-    ro.observe(railEl);
-    return () => ro.disconnect();
-  }, [railEl]);
 
   // Prevent mobile "action=approve" links from re-triggering in reload/remount scenarios
   const autoApproveLockKey = useMemo(() => {
@@ -171,7 +162,6 @@ export function CustomerEstimateView() {
     requestAnimationFrame(() => jumpTo('terms'));
   };
   const jumpLink = 'rounded px-2 py-1 text-sm text-navy-foreground/80 underline-offset-4 hover:text-navy-foreground hover:underline';
-  const railStyle: CSSProperties = { top: 'min(136px, calc(100vh - var(--rail-h, 0px) - 24px))' };
 
   const actionProps = {
     invoiceId: invoice.id,
@@ -243,12 +233,14 @@ export function CustomerEstimateView() {
         </div>
       </header>
 
-      <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:py-10 ${isActionable ? 'max-lg:pb-48' : ''}`}>
+      <div className={`flex-1 mx-auto w-full max-w-6xl px-4 lg:px-8 py-6 lg:pt-10 lg:pb-0 ${isActionable ? 'max-lg:pb-48' : ''}`}>
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-10 lg:items-start">
-          <aside ref={setRailEl} style={railStyle} className="max-lg:contents lg:sticky lg:space-y-6">
+          {/* From lg the summary column stays in view under the top bars (72px site header + 48px slim bar + 16px gap).
+              Approve and the amount due stay on top; on a short screen the column scrolls on its own rather than being cut off. */}
+          <aside className="max-lg:contents lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-152px)] lg:overflow-y-auto lg:overscroll-contain lg:space-y-3">
             {/* Decision bar: stays within thumb reach on phones and tablets, sits at the top of the summary column from lg */}
             {isActionable && (
-              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-5">
+              <div className="space-y-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-border max-lg:bg-background/95 max-lg:backdrop-blur max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-4">
                 <div className="mx-auto flex w-full max-w-xl items-baseline justify-between gap-3">
                   <span className="text-sm text-muted-foreground">Estimate total</span>
                   <span className="text-lg font-semibold tabular-nums text-foreground">{formatCurrency(invoice.total_amount)}</span>
@@ -281,18 +273,9 @@ export function CustomerEstimateView() {
                 status={invoice.workflow_status}
               />
             </div>
-
-            <section aria-labelledby="portal-help" className="max-lg:order-9 text-sm text-muted-foreground">
-              <h2 id="portal-help" className="font-medium text-foreground">Questions? We're a call away.</h2>
-              <p className="mt-1">
-                <a href="tel:+18439700265" className="text-foreground underline underline-offset-4">(843) 970-0265</a>
-                <span aria-hidden="true"> · </span>
-                <a href="mailto:soultrainseatery@gmail.com" className="text-foreground underline underline-offset-4 break-all">soultrainseatery@gmail.com</a>
-              </p>
-            </section>
           </aside>
 
-          <div className="max-lg:contents lg:space-y-10 min-w-0">
+          <div className="max-lg:contents lg:space-y-10 lg:pb-10 min-w-0">
             <EventOverview quote={quote} wide className="max-lg:order-1" />
 
             <section aria-labelledby="portal-menu" className="max-lg:order-3 min-w-0 scroll-mt-20 lg:scroll-mt-[136px]">
@@ -341,6 +324,15 @@ export function CustomerEstimateView() {
                 />
               </CollapsibleContent>
             </Collapsible>
+
+            <section aria-labelledby="portal-help" className="max-lg:order-9 text-sm text-muted-foreground">
+              <h2 id="portal-help" className="font-medium text-foreground">Questions? We're a call away.</h2>
+              <p className="mt-1">
+                <a href="tel:+18439700265" className="text-foreground underline underline-offset-4">(843) 970-0265</a>
+                <span aria-hidden="true"> · </span>
+                <a href="mailto:soultrainseatery@gmail.com" className="text-foreground underline underline-offset-4 break-all">soultrainseatery@gmail.com</a>
+              </p>
+            </section>
           </div>
         </div>
       </div>
