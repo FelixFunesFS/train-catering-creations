@@ -49,13 +49,20 @@ export function inQuietHours(now: string, start: string | null | undefined, end:
 
 /** Team/install links and installed-app usage are not public website traffic. */
 export function isPwaVisit(path: string, standalone = false): boolean {
-  return standalone || /^\/(admin|staff|install)([/?#]|$)/i.test(path);
+  return standalone || new RegExp(PWA_PATH_PATTERN, "i").test(path);
 }
 
 /** Customer pages reached from an estimate link: these are customers, not new website visitors. */
 export function isCustomerOrTeamPath(path: string): boolean {
-  return isPwaVisit(path) || /^\/(estimate|approve|payment)/.test(path);
+  return new RegExp(NOT_COUNTED_PATH_PATTERN, "i").test(path);
 }
+
+/** Team and installed-app screens. Shared with the database visit reports, so keep it valid POSIX regex. */
+export const PWA_PATH_PATTERN = "^/(admin|staff|install)([/?#]|$)";
+/** Every path that is never a new website visitor: team screens plus customer estimate and payment pages. */
+export const NOT_COUNTED_PATH_PATTERN = `${PWA_PATH_PATTERN}|^/(estimate|approve|payment)`;
+/** Referrers that mean the visit came from the Lovable editor or a preview link, not a real visitor. */
+export const EDITOR_REFERRER_PATTERN = "lovable\\.dev|lovableproject\\.com|id-preview--";
 
 const PAGE_NAMES: Record<string, string> = {
   "/": "the home page",

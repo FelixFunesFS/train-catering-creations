@@ -2435,6 +2435,34 @@ export type Database = {
         }[]
       }
       get_status_label: { Args: { status: string }; Returns: string }
+      get_visitor_analytics: {
+        Args: {
+          p_bot_pattern: string
+          p_end: string
+          p_path_pattern: string
+          p_referrer_pattern: string
+          p_start: string
+        }
+        Returns: Json
+      }
+      get_website_visits: {
+        Args: {
+          p_before: string
+          p_bot_pattern: string
+          p_counted_only: boolean
+          p_limit: number
+          p_offset: number
+          p_path_pattern: string
+          p_referrer_pattern: string
+        }
+        Returns: {
+          counted: boolean
+          created_at: string
+          id: string
+          metadata: Json
+          user_agent: string
+        }[]
+      }
       grant_first_admin: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2449,6 +2477,16 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin_original: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_counted_website_visit: {
+        Args: {
+          p_bot_pattern: string
+          p_metadata: Json
+          p_path_pattern: string
+          p_referrer_pattern: string
+          p_user_agent: string
+        }
+        Returns: boolean
+      }
       is_dev_mode: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_dev_mode_original: {
         Args: Record<PropertyKey, never>

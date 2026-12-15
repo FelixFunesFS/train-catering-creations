@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BarChart3, DollarSign, Calendar, ShoppingBag, CreditCard } from 'lucide-react';
+import { BarChart3, DollarSign, Calendar, ShoppingBag, CreditCard, Globe } from 'lucide-react';
 import { ReportsFilterBar } from './ReportsFilterBar';
 import { RevenueOverview } from './RevenueOverview';
 import { EventAnalytics } from './EventAnalytics';
 import { ItemsAnalysis } from './ItemsAnalysis';
 import { PaymentAnalysis } from './PaymentAnalysis';
+import { TrafficAnalysis } from './TrafficAnalysis';
 import { ViewHelpCard } from '../help/ViewHelpCard';
 import {
   type ReportsFilters,
@@ -55,6 +56,10 @@ export function ReportsView() {
               <span className="hidden sm:inline">Payments</span>
               <span className="sm:hidden">Pay</span>
             </TabsTrigger>
+            <TabsTrigger value="traffic" className="gap-1.5 px-3 sm:px-4">
+              <Globe className="h-4 w-4" />
+              <span>Traffic</span>
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -73,6 +78,9 @@ export function ReportsView() {
             invoices={invoiceQuery.data ?? []}
             isLoading={transactionsQuery.isLoading || invoiceQuery.isLoading}
           />
+        </TabsContent>
+        <TabsContent value="traffic" className="mt-4">
+          <TrafficAnalysis startDate={filters.startDate} endDate={filters.endDate} />
         </TabsContent>
       </Tabs>
     </div>
