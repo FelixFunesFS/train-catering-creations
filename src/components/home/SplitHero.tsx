@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OptimizedImage } from "@/components/ui/optimized-image";
-import { Badge } from "@/components/ui/badge";
 import { Play, Pause, ChevronDown, Heart, Star, Phone, Calendar, ArrowLeft, ArrowRight, Award, Utensils } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
@@ -173,32 +172,10 @@ export const SplitHero = () => {
       });
     }
   };
-  const getCategoryBadge = (category: string) => {
-    const badges = {
-      featured: {
-        label: "Featured Venue",
-        variant: "default" as const
-      },
-      wedding: {
-        label: "Wedding Excellence",
-        variant: "secondary" as const
-      },
-      service: {
-        label: "Professional Service",
-        variant: "outline" as const
-      },
-      culinary: {
-        label: "Culinary Artistry",
-        variant: "default" as const
-      }
-    };
-    return badges[category as keyof typeof badges] || badges.featured;
-  };
   // Desktop uses slides 1-3 only (no chef portrait)
   const desktopImages = heroImages.slice(1);
 
   const currentImage = heroImages[currentIndex];
-  const badge = getCategoryBadge(currentImage.category);
 
   // Dynamic object positioning based on image content
   const getImageClasses = (img: HeroImage, index: number, isMobileView: boolean) => {
@@ -263,11 +240,6 @@ export const SplitHero = () => {
         {/* Content Overlay - Positioned Up 15% for viewport fit */}
         <div ref={contentRef} className={`absolute inset-x-0 bottom-[12%] sm:bottom-[10%] z-20 p-4 sm:p-6 ${contentAnimationClass}`} role="region" aria-label="Content section">
           <div className="max-w-md sm:max-w-lg md:max-w-xl mx-auto w-full space-y-2 sm:space-y-3">
-            {/* Category Badge */}
-            <Badge variant="outline" className="bg-white/10 backdrop-blur-sm text-white border-white/30 text-sm">
-              {badge.label}
-            </Badge>
-            
             {/* Title & Description */}
             <div className="space-y-2 sm:space-y-3">
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-elegant font-bold text-white leading-tight">
@@ -307,7 +279,6 @@ export const SplitHero = () => {
   // Desktop: use desktopImages (excludes chef portrait)
   const desktopIndex = currentIndex % desktopImages.length;
   const desktopCurrentImage = desktopImages[desktopIndex];
-  const desktopBadge = getCategoryBadge(desktopCurrentImage.category);
 
   // Desktop Layout (True 60/40 Split)
   return <section className="relative h-screen overflow-hidden bg-background flex pb-8 lg:pb-16" role="main" aria-label="Hero section with image carousel">
@@ -342,12 +313,6 @@ export const SplitHero = () => {
           <img src="/lovable-uploads/e9a7fbdd-021d-4e32-9cdf-9a1f20d396e9.png" alt="" aria-hidden="true" className="w-72 h-72 object-contain opacity-[0.04]" />
         </div>
         <div className="max-w-lg space-y-6">
-          <div className="flex items-center justify-between">
-            <Badge variant={desktopBadge.variant} className="text-sm">
-              {desktopBadge.label}
-            </Badge>
-            {desktopCurrentImage.category === "featured" && <Star className="h-5 w-5 text-gold fill-gold" />}
-          </div>
           
           <div className="space-y-4">
             <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-elegant font-bold text-foreground leading-tight">
