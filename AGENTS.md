@@ -25,7 +25,7 @@
 - An edge function only admins or other functions call starts with `requireAdminOrInternal` from `_shared/security.ts`; customer-facing ones check the estimate link token (`verifyInvoiceAccess`); why: `verify_jwt = false` leaves a function open to anyone unless its own code checks the caller.
 - The change-request dialog is rendered only inside `CustomerActions`, opened through `changesOpen`; why: two copies once sat on one page.
 - Money on screen is formatted only by `formatCurrency` (cents in) from `src/utils/formatters.ts`, with `tabular-nums`, right-aligned where amounts stack; why: hand-rolled `toFixed(2)` copies dropped the thousands comma.
-- Pinned bars on admin, staff and customer pages are solid (no `backdrop-blur`); admin top bar is `h-16` plus safe-area inset, rows under it stick at `top-[calc(env(safe-area-inset-top)+4rem)]`; why: blurred sticky bars shook on phones.
+- Pinned bars are solid; admin top and bottom bars are `fixed` with `.pinned-bar` plus a spacer, rows under them scroll, root keeps its rubber-band; why: blur, sticky bars and `overscroll-behavior: none` shook on iPhones.
 - Change-request review wording: only `describeRequestedChanges` in `src/lib/changeRequestSummary.ts` (tested); why: details were once shown as raw JSON.
 - Declined-payment customer wording: only `_shared/declineMessages.ts` (pure, tested), suggestions attributed to Stripe; `flagDeclineOnce` alerts once per attempt; why: liability.
 - Website-visit rules (real visitor, nearby states, busy-spell steps, after-event window, alert wording): only `_shared/visitorAlerts.ts` (pure, tested), passed to `get_event_buzz`; pushes go through `_shared/webPush.ts`; why: a second bot list makes counts disagree, and unencrypted pushes are rejected.

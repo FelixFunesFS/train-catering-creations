@@ -77,7 +77,7 @@ export function AdminBottomNav() {
 
   return (
     <>
-      <nav aria-label="Admin sections" className="fixed inset-x-0 bottom-0 z-50 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+      <nav aria-label="Admin sections" className="pinned-bar fixed inset-x-0 bottom-0 z-50 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
         <div className="mx-auto grid h-16 max-w-xl" style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}>
           {primary.map((item) => {
             const active = isActive(item);

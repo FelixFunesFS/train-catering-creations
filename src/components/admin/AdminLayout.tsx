@@ -19,8 +19,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Solid, fixed-height bar: a see-through blurred bar redraws on every scroll frame on phones, and the search rows below stick at exactly this height. */}
-      <header className="print:hidden sticky top-0 z-50 border-b bg-background pt-[env(safe-area-inset-top)]">
+      {/* Solid bar pinned with `fixed` (not `sticky`) on its own layer, with a spacer below: on iPhones a sticky bar is re-placed on every scroll frame and shakes. */}
+      <header className="pinned-bar print:hidden fixed inset-x-0 top-0 z-50 border-b bg-background pt-[env(safe-area-inset-top)]">
         <div className="container mx-auto flex h-16 flex-col justify-center px-4">
           <div className="flex items-center justify-between">
             <Link to={isStaffPage ? '/staff' : '/admin'} aria-label={isStaffPage ? 'Staff home' : 'Admin home'} className="flex items-center gap-2.5">
@@ -58,6 +58,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           </div>
         </div>
       </header>
+      <div aria-hidden="true" className="print:hidden h-[calc(env(safe-area-inset-top)+4rem+1px)]" />
       <OfflineNotice />
 
       <AdminBottomNav />

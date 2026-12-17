@@ -1095,10 +1095,16 @@ body.admin-flat,
 body.admin-flat > #root {
   overflow-x: clip;
 }
-/* Admin and staff pages scroll like an app on phones: no animated scroll jumps, and no rubber-band at the ends, which makes the pinned top bar bounce against the fixed bottom bar. */
+/* Admin and staff pages: no animated scroll jumps. The native rubber-band at the ends is left alone; clamping it made iPhones fight the finger on every frame and the screen shook. */
 html:has(body.admin-flat:not(.portal-folio)) {
   scroll-behavior: auto;
-  overscroll-behavior-y: none;
+}
+/* The top and bottom bars are `fixed` and drawn on their own layer, so they stay still while the page moves under them. */
+.pinned-bar {
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 /* An open dialog or sheet locks scrolling with `overflow: hidden` on body, which has the same effect; keep it clipped so sticky bars and the estimate's summary column do not jump behind the overlay. */
 html body.admin-flat[data-scroll-locked] {

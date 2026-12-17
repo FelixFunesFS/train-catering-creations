@@ -199,7 +199,7 @@ export function PaymentList() {
         </Button>
       </div>
 
-      <div className="sticky top-[calc(env(safe-area-inset-top)+4rem)] md:static z-20 -mx-1 px-1 py-1 bg-background">
+      <div>
         <ListSearchInput value={search} onChange={setSearch} placeholder="Search customer, event, invoice #, phone" />
       </div>
 
