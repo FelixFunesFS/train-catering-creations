@@ -74,7 +74,7 @@ export const useRouteMeta = () => {
     upsertMeta("name", "robots", isNoIndex ? "noindex, nofollow" : "index, follow");
     const privateMeta = path.startsWith("/staff")
       ? { title: "Staff & Team Schedule | Soul Train's Eatery", description: "Sign-in for Soul Train's Eatery event crew: schedules, prep sheets and event details." }
-      : { title: "Admin Portal | Soul Train's Eatery", description: "Secure sign-in for Soul Train's Eatery administrators to manage catering events and payments." };
+      : { title: "Admin Portal | Soul Train's Eatery", description: "Secure sign-in for Soul Train's Eatery administrators to manage catering events and payments.", image: "/og/admin-portal.jpg" };
     const meta: { title: string; description: string; image?: string } | undefined = isPrivate ? privateMeta : ROUTE_META[path];
     if (!meta) return;
     const url = `${SITE}${path === "/" ? "/" : path}`;
@@ -89,7 +89,7 @@ export const useRouteMeta = () => {
     upsertMeta("property", "og:image", image);
     upsertMeta("name", "twitter:image", image);
     upsertMeta("name", "twitter:card", "summary_large_image");
-    upsertMeta("property", "og:image:alt", path === "/card" ? "Soul Train's Eatery navy and gold business card, front and back" : meta.title);
+    upsertMeta("property", "og:image:alt", path === "/card" ? "Soul Train's Eatery navy and gold business card, front and back" : path.startsWith("/admin") ? "Soul Train's Eatery Admin Portal — Events, Payments and Team" : meta.title);
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");
