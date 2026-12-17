@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { internalHeaders } from "../_shared/security.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { createGeoResolver } from '../_shared/visitGeo.ts';
+import { createGeoResolver, describePlace } from '../_shared/visitGeo.ts';
 import {
   ESTIMATE_ALERT_COOLDOWN_MINUTES, SURGE_WINDOW_MINUTES, estimateOpenedMessage, isAutomatedVisit,
   isCustomerOrTeamPath, isNearby, isPwaVisit, isSurgeStep, surgeMessage, visitMessage, type PushMessage,
@@ -18,6 +18,8 @@ const VisitSchema = z.object({
   standalone: z.boolean().optional().default(false),
   // The estimate link's token, used only to name the customer in the alert; never stored
   token: z.string().uuid().nullish(),
+  // The device's own time zone; tells a nearby phone apart from its carrier's faraway hub
+  timeZone: z.string().max(60).nullish(),
 });
 
 // Parse user agent to extract device info
@@ -112,7 +114,7 @@ Deno.serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    const { path, referrer, sessionId, userEmail, token, standalone } = parsed.data;
+    const { path, referrer, sessionId, userEmail, token, standalone, timeZone } = parsed.data;
     const pwaVisit = isPwaVisit(path, standalone);
     const json = (body: unknown) =>
       new Response(JSON.stringify(body), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -124,9 +126,10 @@ Deno.serve(async (req) => {
                "unknown";
     const userAgent = req.headers.get("user-agent") || "";
     const { deviceType, browser, os } = parseUserAgent(userAgent);
-    const geo = await getGeoFromIP(ip, req.headers);
-    const place = geo.city && geo.region ? `${geo.city}, ${geo.region}` : geo.city || geo.region || null;
-    const locationStr = place || geo.country || "Location unavailable";
+    const lookedUp = await getGeoFromIP(ip, req.headers);
+    // Data-centre traffic is judged on the raw lookup; the town is kept only when it can be trusted
+    const { place, geo } = describePlace(lookedUp, timeZone);
+    const locationStr = place?.replace(/^the /, "") || geo.country || "Location unavailable";
     const referrerSource = parseReferrer(referrer || "");
     // Search engines, test browsers and data-centre traffic are recorded but never counted or announced
     const automated = isAutomatedVisit(userAgent, geo.hosting);

@@ -64,6 +64,8 @@ export function useVisitorTracking() {
             userEmail: user?.email || null,
             standalone: window.matchMedia('(display-mode: standalone)').matches ||
               (navigator as Navigator & { standalone?: boolean }).standalone === true,
+            // Phones often appear to be in their carrier's hub city; the time zone keeps the alert honest
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
             // Lets the alert name the customer who opened their estimate; the token is not stored
             token: location.pathname === '/estimate' ? new URLSearchParams(location.search).get('token') : null,
           },

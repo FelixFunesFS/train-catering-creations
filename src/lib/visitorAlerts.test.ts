@@ -164,3 +164,9 @@ describe('push message encryption', () => {
     expect(base64UrlToBytes(toB64Url(auth))).toEqual(auth);
   });
 });
+
+it('an area from the device time zone reads "in", a town reads "near"', () => {
+  const base = { path: '/', device: 'Mobile', source: null, sessionId: 'abcdefgh' };
+  expect(visitMessage({ ...base, place: 'the Eastern time zone (mobile network)' }).body).toContain('Someone in the Eastern time zone (mobile network) is on');
+  expect(visitMessage({ ...base, place: 'Mount Pleasant, South Carolina' }).body).toContain('Someone near Mount Pleasant, South Carolina');
+});

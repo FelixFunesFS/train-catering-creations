@@ -70,3 +70,39 @@ test('provider throttling stops subsequent lookups for a minute', async () => {
   await resolver('8.8.4.4', new Headers());
   expect(calls).toBe(2);
 });
+import { describePlace, timeZoneArea } from '../../supabase/functions/_shared/visitGeo';
+
+test('a home or office address in the same time zone keeps its town', () => {
+  const r = describePlace({ city: 'Mount Pleasant', region: 'South Carolina', timeZone: 'America/New_York' }, 'America/New_York');
+  expect(r.place).toBe('Mount Pleasant, South Carolina');
+  expect(r.geo.approximate).toBeUndefined();
+});
+
+test('a phone-carrier address far away is replaced by the device time zone', () => {
+  const r = describePlace({ city: 'Houston', region: 'Texas', country: 'United States', mobile: true, timeZone: 'America/Chicago' }, 'America/New_York');
+  expect(r.place).toBe('the Eastern time zone (mobile network)');
+  expect(r.geo.city).toBeUndefined();
+  expect(r.geo.region).toBeUndefined();
+  expect(r.geo.approximate).toBe(true);
+});
+
+test('a time-zone mismatch alone hides the town, and a relay is named', () => {
+  expect(describePlace({ city: 'Chicago', region: 'Illinois', timeZone: 'America/Chicago' }, 'America/New_York').place)
+    .toBe('the Eastern time zone (town not shared)');
+  expect(describePlace({ city: 'Atlanta', region: 'Georgia', proxy: true, timeZone: 'America/New_York' }, 'America/New_York').place)
+    .toBe('the Eastern time zone (private relay)');
+});
+
+test('a phone-carrier address with no device time zone names no place', () => {
+  expect(describePlace({ city: 'Houston', region: 'Texas', mobile: true }, null).place).toBeNull();
+});
+
+test('an out-of-state visitor whose device agrees keeps their town', () => {
+  expect(describePlace({ city: 'Columbus', region: 'Ohio', timeZone: 'America/New_York' }, 'America/Detroit').place).toBe('Columbus, Ohio');
+});
+
+test('time zones read as plain areas and junk is refused', () => {
+  expect(timeZoneArea('America/Indiana/Knox')).toBe('Central time zone');
+  expect(timeZoneArea('Europe/London')).toBe('London time zone');
+  expect(timeZoneArea('<script>')).toBeNull();
+});

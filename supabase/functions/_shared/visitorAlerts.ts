@@ -87,8 +87,11 @@ export interface PushMessage {
   url: string;
 }
 
+/** A town reads "near Charleston"; a time-zone area from `describePlace` reads "in the Eastern time zone". */
+const nearOrIn = (place: string) => (place.startsWith("the ") ? `in ${place}` : `near ${place}`);
+
 export function visitMessage(v: { place: string | null; path: string; device: string; source: string | null; sessionId: string }): PushMessage {
-  const who = v.place ? `Someone near ${v.place}` : "Someone (location unavailable)";
+  const who = v.place ? `Someone ${nearOrIn(v.place)}` : "Someone (location unavailable)";
   const via = v.source && v.source !== "Direct" ? `, from ${v.source}` : "";
   return {
     title: "Website visitor",
@@ -178,7 +181,7 @@ export function estimateOpenedMessage(e: { contactName: string | null; eventName
   const what = e.eventName ? `the estimate for ${e.eventName}` : "their estimate";
   return {
     title: "Estimate opened",
-    body: `${who} is looking at ${what}${e.place ? ` (near ${e.place})` : ""}`,
+    body: `${who} is looking at ${what}${e.place ? ` (${nearOrIn(e.place)})` : ""}`,
     tag: `estimate-${e.invoiceId}`,
     url: eventUrl(e.quoteId),
   };

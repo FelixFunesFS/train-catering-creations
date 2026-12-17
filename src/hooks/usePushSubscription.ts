@@ -135,6 +135,15 @@ export function usePushSubscription() {
       const p256dh = subscriptionJson.keys?.p256dh || '';
       const auth = subscriptionJson.keys?.auth || '';
 
+      // One registration per person and device: an older one for this device would repeat every alert
+      const thisDevice = deviceName || getDeviceName();
+      await supabase
+        .from('push_subscriptions')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('device_name', thisDevice)
+        .neq('endpoint', newSubscription.endpoint);
+
       // Save to database
       const { error } = await supabase
         .from('push_subscriptions')
@@ -143,7 +152,7 @@ export function usePushSubscription() {
           endpoint: newSubscription.endpoint,
           p256dh,
           auth,
-          device_name: deviceName || getDeviceName(),
+          device_name: thisDevice,
         }, {
           onConflict: 'user_id,endpoint'
         });
